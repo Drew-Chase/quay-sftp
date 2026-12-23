@@ -1,6 +1,7 @@
 pub use crate::{
     button::{Button, IconButton},
     chip::{Chip, StatusDot},
+    control::{KeyboardStop, walk_with_arrows},
     dialog::Dialog,
     icon::{Icon, icon},
     layout::{column, line, spacer},

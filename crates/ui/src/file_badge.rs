@@ -35,9 +35,12 @@ const KINDS: &[(&[&str], f32, Mark)] = &[
     (&["xml", "svg"], 60., Mark::Letters("<>")),
     (&["sh", "bash", "zsh", "ps1", "bat", "cmd"], 130., Mark::Letters("$")),
     (&["sql", "db", "sqlite"], 270., Mark::Letters("SQL")),
+    (&["pdf"], 20., Mark::Letters("PDF")),
     (&["log"], 170., Mark::Letters("LOG")),
     (
-        &["png", "jpg", "jpeg", "gif", "webp", "ico", "avif", "bmp"],
+        &[
+            "png", "jpg", "jpeg", "gif", "webp", "ico", "avif", "bmp", "tif", "tiff", "tga", "qoi",
+        ],
         295.,
         Mark::Icon(Icon::Image),
     ),

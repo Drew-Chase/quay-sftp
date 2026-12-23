@@ -162,6 +162,7 @@ fn tab(
     } else {
         colors.text_3
     };
+    let has_focus = is_active && panel.focus_handle(cx).contains_focused(window, cx);
     let closes = closes_with_button(group, index, cx);
     let has_button = closes || hide.is_some();
     let shows_hide = is_active || state.is_hovered(cx);
@@ -204,6 +205,11 @@ fn tab(
                 });
             div().when(!shows_hide, |slot| slot.invisible()).child(button)
         }))
+        .when(has_focus, |tab| {
+            // Shows where typing goes when several panels are open.
+            let mark = div().absolute().left(px(10.)).right(px(10.)).bottom_0().h(px(2.));
+            tab.child(mark.rounded_full().bg(colors.accent))
+        })
         .children(FocusRing::Inside.when(state.shows_focus(window, cx), cx))
         .track_pointer(state)
         .track_focus(&choices.focus_stop_of(index, cx))

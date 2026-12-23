@@ -663,11 +663,13 @@ impl FieldTrigger {
 }
 
 type MenuBuilder = Rc<dyn Fn(&mut Window, &mut App) -> Menu>;
+type KeyPosition = Rc<dyn Fn(&App) -> Option<Point<Pixels>>>;
 
 #[derive(IntoElement)]
 pub struct ContextMenu {
     id: ElementId,
     build: MenuBuilder,
+    key_position: Option<KeyPosition>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
 }
@@ -677,9 +679,16 @@ impl ContextMenu {
         Self {
             id: id.into(),
             build: Rc::new(build),
+            key_position: None,
             style: StyleRefinement::default(),
             children: Vec::new(),
         }
+    }
+
+    /// Where the menu opens when it is asked for with the keyboard, instead of below the element.
+    pub fn key_position(mut self, position: impl Fn(&App) -> Option<Point<Pixels>> + 'static) -> Self {
+        self.key_position = Some(Rc::new(position));
+        self
     }
 }
 
@@ -706,6 +715,7 @@ impl RenderOnce for ContextMenu {
             deferred(Positioner::corner(Anchor::TopLeft, position).occlude().child(panel)).with_priority(POPUP_PRIORITY)
         });
         let (by_mouse, by_key, measured) = (flyout.clone(), flyout, bounds.clone());
+        let (build, key_position) = (self.build, self.key_position);
         let mut area = div();
         *area.style() = self.style;
         area.id(self.id)
@@ -717,8 +727,11 @@ impl RenderOnce for ContextMenu {
             .on_key_down(move |event, window, cx| {
                 if opens_context_menu(event) {
                     cx.stop_propagation();
-                    let position = bounds.get().origin + point(px(24.), bounds.get().size.height);
-                    by_key.update(cx, |flyout, cx| flyout.open(position, None, window, cx));
+                    let below = bounds.get().origin + point(px(24.), bounds.get().size.height);
+                    let position = key_position.as_ref().and_then(|position| position(cx));
+                    let first = build(window, cx).actions().iter().position(Option::is_some);
+                    let position = position.unwrap_or(below);
+                    by_key.update(cx, |flyout, cx| flyout.open(position, first, window, cx));
                 }
             })
             .children(self.children)

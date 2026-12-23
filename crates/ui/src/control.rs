@@ -1,9 +1,11 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, Div, ElementId, Entity, FocusHandle, InteractiveElement, KeyDownEvent, MouseButton, Stateful,
-    StatefulInteractiveElement, Window,
+    App, Div, ElementId, Entity, FocusHandle, InteractiveElement, KeyDownEvent, MouseButton, ParentElement, Stateful,
+    StatefulInteractiveElement, Styled, Window,
 };
+
+use crate::style::FocusRing;
 
 pub(crate) type Handler<E> = Rc<dyn Fn(&E, &mut Window, &mut App)>;
 
@@ -89,6 +91,29 @@ impl Interactive for Stateful<Div> {
     fn focus_stop(self, state: &InteractionState, cx: &App) -> Self {
         self.track_focus(&state.focus(cx).tab_index(0).tab_stop(true))
     }
+}
+
+/// Makes an element of a screen reachable with Tab. Enter and the space bar click it.
+pub trait KeyboardStop: Sized {
+    fn keyboard_stop(self, id: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> Self;
+}
+
+impl KeyboardStop for Stateful<Div> {
+    fn keyboard_stop(self, id: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> Self {
+        let state = InteractionState::of(&id.into(), window, cx);
+        let ring = FocusRing::Inside.when(state.shows_focus(window, cx), cx);
+        self.relative().children(ring).focus_stop(&state, cx)
+    }
+}
+
+/// Lets the arrow keys walk through a list of keyboard stops. Use it as the key handler of the list.
+pub fn walk_with_arrows(event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
+    match Step::along_column(event) {
+        Some(Step::Previous) => window.focus_prev(cx),
+        Some(Step::Next) => window.focus_next(cx),
+        _ => return,
+    }
+    cx.stop_propagation();
 }
 
 #[derive(Clone)]
