@@ -74,7 +74,7 @@ export function seo(): Plugin
             folder = join(config.root, config.build.outDir);
         },
         transformIndexHtml: html => isBuild ? html : html.replace(PLACE, tags(HOME)),
-        closeBundle()
+        writeBundle()
         {
             const html = readFileSync(join(folder, "index.html"), "utf8");
             if (!html.includes(PLACE)) throw new Error(`index.html has no "${PLACE}"`);
