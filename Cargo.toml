@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+members = ["app", "crates/*", "tools/*"]
+exclude = ["crates/app"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/Drew-Chase/quay-sftp"
+publish = false
+
+[workspace.dependencies]
+quay_core = { path = "crates/core" }
+quay_sftp = { path = "crates/sftp" }
+quay_ftp = { path = "crates/ftp" }
+quay_transfer = { path = "crates/transfer" }
+quay_terminal = { path = "crates/terminal" }
+quay_storage = { path = "crates/storage" }
+quay_update = { path = "crates/update" }
+quay_ui = { path = "crates/ui" }
+testserver = { path = "tools/testserver" }
+
+anyhow = "1"
+async-channel = "2"
+async-trait = "0.1"
+clap = { version = "4", features = ["derive"] }
+directories = "6"
+futures = "0.3"
+gpui-kit = "1.1"
+jiff = { version = "1", features = ["serde"] }
+keyring = "4"
+rfd = "0.18"
+russh = { version = "0.67", default-features = false, features = ["aws-lc-rs", "flate2", "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
+russh-sftp = "4"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "io-util", "fs", "net"] }
+tokio-util = "0.7"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2
