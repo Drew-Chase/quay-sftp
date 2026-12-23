@@ -1,0 +1,11 @@
+pub mod archive;
+pub mod artifact;
+pub mod checksums;
+pub mod doctor;
+pub mod files;
+pub mod icons;
+pub mod licenses;
+pub mod linux;
+pub mod macos;
+pub mod project;
+pub mod windows;

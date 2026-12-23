@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.drew_chase.Quay</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Quay</name>
+  <summary>Browse, transfer and edit files over SFTP and FTP</summary>
+  <developer id="io.github.drew_chase">
+    <name>Drew Chase</name>
+  </developer>
+  <description>
+    <p>Quay is a desktop SFTP and FTP browser with dockable panels, a built-in shell and a code editor.</p>
+  </description>
+  <launchable type="desktop-id">io.github.drew_chase.Quay.desktop</launchable>
+  <url type="homepage">https://github.com/Drew-Chase/quay-sftp</url>
+  <url type="bugtracker">https://github.com/Drew-Chase/quay-sftp/issues</url>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>quay-sftp</binary>
+  </provides>
+</component>

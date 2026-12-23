@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Quay" Manufacturer="Drew Chase" Version="$(var.Version)" UpgradeCode="B17E5E25-8876-4C7F-A84B-DE1EB6E4ADA8" Scope="perMachine">
+    <SummaryInformation Description="Quay, a modern SFTP and FTP browser" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Quay is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon.exe" SourceFile="$(var.SourceDir)\quay-sftp.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
+    <Property Id="ARPCOMMENTS" Value="Released under the MIT License" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Drew-Chase/quay-sftp" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Quay" />
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(var.SourceDir)\quay-sftp.exe">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Quay" Icon="AppIcon.exe" Advertise="yes" />
+        </File>
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(var.SourceDir)\LICENSE" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(var.SourceDir)\THIRD-PARTY-LICENSES.txt" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(var.SourceDir)\JetBrainsMono-OFL.txt" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(var.SourceDir)\Inter-OFL.txt" />
+      </Component>
+    </Feature>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+  </Package>
+</Wix>

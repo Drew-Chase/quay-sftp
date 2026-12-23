@@ -1,0 +1,30 @@
+app-id: io.github.drew_chase.Quay
+runtime: org.freedesktop.Platform
+runtime-version: "25.08"
+sdk: org.freedesktop.Sdk
+command: quay-sftp
+appstream-compose: false
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --talk-name=org.freedesktop.secrets
+  - --socket=ssh-auth
+  - --filesystem=home
+modules:
+  - name: quay-sftp
+    buildsystem: simple
+    build-options:
+      strip: false
+      no-debuginfo: true
+    build-commands:
+      - install -Dm755 bin/quay-sftp /app/bin/quay-sftp
+      - mkdir -p /app/share
+      - cp -r share/applications share/icons share/metainfo /app/share/
+      - mkdir -p /app/share/licenses/io.github.drew_chase.Quay
+      - cp share/licenses/quay-sftp/* /app/share/licenses/io.github.drew_chase.Quay/
+    sources:
+      - type: dir
+        path: ../../target/package/linux/usr

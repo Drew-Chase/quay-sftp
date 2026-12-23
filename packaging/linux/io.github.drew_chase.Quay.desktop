@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Quay
+GenericName=SFTP and FTP browser
+Comment=Browse, transfer and edit files over SFTP and FTP
+Exec=quay-sftp
+Icon=io.github.drew_chase.Quay
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=SFTP;FTP;FTPS;SSH;Transfer;
+StartupWMClass=io.github.drew_chase.Quay
