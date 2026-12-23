@@ -20,6 +20,7 @@ use quay_ui::{
 };
 
 use super::StartEvent;
+use crate::commands::ImportSshConfig;
 use crate::screens::tag_color;
 use crate::session::Address;
 use crate::state::AppState;
@@ -528,6 +529,10 @@ impl ConnectionForm {
             .on_click(cx.listener(|form, _, window, cx| form.clear(window, cx)));
         let save =
             Button::new("save-connection", "Save").on_click(cx.listener(|form, _, window, cx| form.save(window, cx)));
+        let import = Button::new("import", "Import .ssh/config")
+            .ghost()
+            .icon(Icon::Upload)
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(ImportSshConfig), cx));
         let connect = Button::new("connect", "Connect")
             .primary()
             .icon(Icon::Plug)
@@ -543,10 +548,12 @@ impl ConnectionForm {
             )
             .child(
                 line()
+                    .flex_wrap()
                     .gap(px(8.))
                     .child(connect)
                     .child(save)
-                    .when(is_editing, |row| row.child(cancel)),
+                    .when(is_editing, |row| row.child(cancel))
+                    .when(!is_editing, |row| row.child(spacer()).child(import)),
             )
     }
 }

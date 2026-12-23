@@ -10,6 +10,7 @@ actions!(
         OpenPalette,
         OpenSettings,
         CheckForUpdates,
+        ImportSshConfig,
         Quit,
         Disconnect,
         GoBack,
@@ -186,6 +187,7 @@ pub fn all() -> Vec<Command> {
         Command::new(Workspace, "Reset panel layout", Icon::Panels, None, ResetLayout),
         Command::new(Workspace, "Disconnect", Icon::LogOut, None, Disconnect),
         Command::new(Anywhere, "Settings", Icon::Settings, "mod-,", OpenSettings),
+        Command::new(Anywhere, "Import from SSH config", Icon::Upload, None, ImportSshConfig),
         Command::new(Anywhere, "Check for updates", Icon::Download, None, CheckForUpdates),
         Command::new(Anywhere, "Quit", Icon::LogOut, "mod-q", Quit),
     ]

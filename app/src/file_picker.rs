@@ -9,6 +9,7 @@ pub trait FilePicker {
     fn choose_uploads(&self) -> Choice<Vec<PathBuf>>;
     fn choose_folder(&self, title: &str) -> Choice<PathBuf>;
     fn choose_key(&self) -> Choice<PathBuf>;
+    fn choose_ssh_config(&self) -> Choice<PathBuf>;
 }
 
 pub struct SystemFilePicker;
@@ -28,12 +29,21 @@ impl FilePicker for SystemFilePicker {
     }
 
     fn choose_key(&self) -> Choice<PathBuf> {
-        let mut dialog = AsyncFileDialog::new().set_title("Choose a private key");
-        let keys = directories::UserDirs::new().map(|folders| folders.home_dir().join(".ssh"));
-        if let Some(keys) = keys.filter(|keys| keys.is_dir()) {
-            dialog = dialog.set_directory(keys);
-        }
-        let choosing = dialog.pick_file();
-        Box::pin(async move { choosing.await.map(|file| file.path().to_owned()) })
+        choose_ssh_file("Choose a private key")
     }
+
+    fn choose_ssh_config(&self) -> Choice<PathBuf> {
+        choose_ssh_file("Choose an SSH config file")
+    }
+}
+
+/// Starts in the folder where SSH keeps its files.
+fn choose_ssh_file(title: &str) -> Choice<PathBuf> {
+    let mut dialog = AsyncFileDialog::new().set_title(title);
+    let folder = directories::UserDirs::new().map(|folders| folders.home_dir().join(".ssh"));
+    if let Some(folder) = folder.filter(|folder| folder.is_dir()) {
+        dialog = dialog.set_directory(folder);
+    }
+    let choosing = dialog.pick_file();
+    Box::pin(async move { choosing.await.map(|file| file.path().to_owned()) })
 }

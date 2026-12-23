@@ -59,6 +59,10 @@ impl FilePicker for FakePicker {
     fn choose_key(&self) -> Choice<PathBuf> {
         self.first()
     }
+
+    fn choose_ssh_config(&self) -> Choice<PathBuf> {
+        self.first()
+    }
 }
 
 impl TestApp {

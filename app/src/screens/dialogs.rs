@@ -1,4 +1,5 @@
 mod conflict;
+mod import;
 mod name;
 mod permissions;
 
@@ -13,6 +14,7 @@ use quay_ui::prelude::*;
 use crate::overlay;
 
 pub use conflict::ConflictDialog;
+pub use import::import_ssh_config;
 pub use name::NameDialog;
 pub use permissions::PermissionsDialog;
 

@@ -10,11 +10,11 @@ use quay_ui::{
     toast::{self, Toast},
 };
 
-use crate::commands::{CheckForUpdates, Disconnect, OpenPalette, OpenSettings, Quit};
+use crate::commands::{CheckForUpdates, Disconnect, ImportSshConfig, OpenPalette, OpenSettings, Quit};
 use crate::format;
 use crate::overlay;
 use crate::screens::attempt::{Attempt, AttemptEvent, Connected};
-use crate::screens::dialogs::ConfirmDialog;
+use crate::screens::dialogs::{ConfirmDialog, import_ssh_config};
 use crate::screens::palette::{Palette, PaletteEvent};
 use crate::screens::settings::{Page, SettingsDialog};
 use crate::screens::start::{StartEvent, StartScreen};
@@ -294,6 +294,9 @@ impl Shell {
             .on_action(cx.listener(|shell, _: &Quit, window, cx| shell.leave(Leaving::App, window, cx)))
             .on_action(cx.listener(|shell, _: &OpenPalette, window, cx| shell.open_palette(window, cx)))
             .on_action(cx.listener(|shell, _: &OpenSettings, _, cx| shell.open_settings(Page::General, cx)))
+            .on_action(cx.listener(|shell, _: &ImportSshConfig, window, cx| {
+                import_ssh_config(shell.state.clone(), window, cx);
+            }))
             .on_action(cx.listener(|shell, _: &CheckForUpdates, _, cx| {
                 shell.open_settings(Page::Updates, cx);
                 shell.state.updates.update(cx, Updates::check);
