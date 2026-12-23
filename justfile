@@ -28,6 +28,21 @@ testserver *arguments:
 gallery:
     cargo run --package quay_ui --example gallery
 
+[doc("Runs the website at http://localhost:3000, needs pnpm and Composer")]
+[group("website")]
+website: website-install
+    pnpm --dir website dev
+
+[doc("Builds the website into website/dist")]
+[group("website")]
+website-build: website-install
+    pnpm --dir website build
+
+[private]
+website-install:
+    composer install --quiet --working-dir website
+    pnpm --dir website install
+
 [doc("Installs the cargo tools that checking and packaging need")]
 [group("develop")]
 setup:

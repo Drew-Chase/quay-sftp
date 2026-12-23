@@ -1,0 +1,124 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The values come from .design/tokens.json, which the app uses too. */
+@theme {
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+  --color-panel: #050505;
+  --color-raised: #0b0b0c;
+  --color-line: #ffffff14;
+  --color-line-strong: #ffffff24;
+  --color-ink: #f6f7f9;
+  --color-ink-2: #aeb1b8;
+  --color-ink-3: #82858e;
+  --color-violet: oklch(0.72 0.18 295);
+}
+
+.dark {
+  --radius: 0.375rem;
+  --background: #000000;
+  --foreground: #f6f7f9;
+  --surface: #0b0b0c;
+  --default: #131316;
+  --default-foreground: #f6f7f9;
+  --muted: #aeb1b8;
+  --border: #ffffff24;
+  --separator: #ffffff14;
+  --accent: oklch(0.78 0.15 230);
+  --accent-foreground: #001a2c;
+  --segment: #1a1a1e;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  background: #000;
+}
+
+body {
+  overflow-x: hidden;
+  background: #000;
+  color: var(--color-ink);
+  font-feature-settings: "cv11", "ss03";
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* The grid and the lights of the app's start screen. */
+.harbor {
+  background-image:
+    linear-gradient(to right, oklch(0.78 0.15 230 / 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.78 0.15 230 / 0.09) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+
+.harbor-lights {
+  background:
+    radial-gradient(46rem 26rem at 96% -6%, oklch(0.72 0.18 295 / 0.3), transparent 70%),
+    radial-gradient(44rem 22rem at 20% 30%, oklch(0.78 0.15 230 / 0.11), transparent 70%);
+}
+
+/* HeroUI's buttons and tabs, shaped like the ones in the app. */
+.button {
+  border-radius: 6px;
+}
+
+.dock-tabs .tabs__list {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  width: max-content;
+}
+
+.dock-tabs .tabs__tab {
+  width: auto;
+  height: 2.75rem;
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+.dock-tabs .tabs__tab[data-selected="true"] {
+  color: var(--color-ink);
+}
+
+.dock-tabs .tabs__indicator {
+  top: auto;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: none;
+}
+
+@keyframes bob {
+  from { transform: translateY(-3px) rotate(-1.2deg); }
+  to { transform: translateY(3px) rotate(1.2deg); }
+}
+
+@keyframes settle {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bob { animation: bob 3.6s ease-in-out infinite alternate; }
+  .settle { animation: settle 220ms ease-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
