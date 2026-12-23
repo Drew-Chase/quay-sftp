@@ -1,0 +1,65 @@
+name: Website
+
+on:
+  push:
+    branches: [master]
+    paths: ["website/**", ".github/workflows/website.yml"]
+  pull_request:
+    paths: ["website/**", ".github/workflows/website.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two uploads at once would mix their files.
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  website:
+    name: Build and upload
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: website/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          tools: composer
+      - run: composer install --no-dev --no-interaction --prefer-dist --classmap-authoritative
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      # It keeps a list of what it uploaded, and only ever deletes files from that list.
+      - name: Upload the website
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.WEBSITE_HOST }}
+          username: ${{ secrets.WEBSITE_FTP_USERNAME }}
+          password: ${{ secrets.WEBSITE_FTP_PASSWORD }}
+          protocol: ${{ vars.WEBSITE_FTP_PROTOCOL || 'ftps' }}
+          local-dir: website/dist/
+          server-dir: ${{ vars.WEBSITE_FTP_FOLDER || './' }}
+
+      # A difference means the upload went elsewhere, or something adds code to the pages.
+      - name: Compare the live page with the built one
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        run: |
+          if ! curl -fsSL --retry 3 --max-time 30 "https://quayapp.com/?run=$GITHUB_RUN_ID" -o /tmp/live.html; then
+            echo "::warning::quayapp.com could not be read from here, so the live page was not checked."
+            exit 0
+          fi
+          diff dist/index.html /tmp/live.html
