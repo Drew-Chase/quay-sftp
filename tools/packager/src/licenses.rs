@@ -47,14 +47,20 @@ fn generate(project: &Project) -> Result<String> {
             .current_dir(&project.root)
             .args(["fetch", "--locked"]),
     )?;
-    let mut about = Command::new("cargo");
-    about
-        .current_dir(&project.root)
-        .args(["about", "generate", "--locked", "--offline", "--fail"])
-        .args(["--manifest-path", "app/Cargo.toml"])
-        .args(["--config", "packaging/licenses/about.toml"])
-        .arg("packaging/licenses/template.hbs");
-    let licenses = output(&mut about)?;
+    let folder = project.root.join("target/package");
+    files::create_directory(&folder)?;
+    let list = folder.join("library-licenses.txt");
+    files::run(
+        Command::new("cargo")
+            .current_dir(&project.root)
+            .args(["about", "generate", "--locked", "--offline", "--fail"])
+            .args(["--manifest-path", "app/Cargo.toml"])
+            .args(["--config", "packaging/licenses/about.toml"])
+            .arg("--output-file")
+            .arg(&list)
+            .arg("packaging/licenses/template.hbs"),
+    )?;
+    let licenses = fs::read_to_string(&list).with_context(|| format!("could not read {}", list.display()))?;
     let mut listing = Command::new("cargo");
     listing
         .current_dir(&project.root)

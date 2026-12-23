@@ -4,6 +4,23 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
+
+[features]
+driver = ["gpui-kit/driver"]
 
 [dependencies]
-gpui-kit.workspace = true
+gpui-kit = { workspace = true, features = [
+  "tree-sitter-bash", "tree-sitter-c", "tree-sitter-cpp", "tree-sitter-csharp", "tree-sitter-css", "tree-sitter-diff",
+  "tree-sitter-go", "tree-sitter-html", "tree-sitter-java", "tree-sitter-javascript", "tree-sitter-lua", "tree-sitter-make",
+  "tree-sitter-markdown", "tree-sitter-php", "tree-sitter-python", "tree-sitter-ruby", "tree-sitter-rust", "tree-sitter-sql",
+  "tree-sitter-toml", "tree-sitter-tsx", "tree-sitter-typescript", "tree-sitter-yaml",
+] }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+
+[[example]]
+name = "gallery"
