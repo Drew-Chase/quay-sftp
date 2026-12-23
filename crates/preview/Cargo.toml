@@ -1,0 +1,22 @@
+[package]
+name = "quay_preview"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Turns pictures and PDF pages into pixels for Quay"
+autotests = false
+
+[dependencies]
+hayro.workspace = true
+image.workspace = true
+resvg.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[[test]]
+name = "files"
+
+[dev-dependencies]
+tempfile.workspace = true

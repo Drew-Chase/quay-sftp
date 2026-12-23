@@ -13,6 +13,7 @@ publish = false
 quay_core = { path = "crates/core" }
 quay_sftp = { path = "crates/sftp" }
 quay_ftp = { path = "crates/ftp" }
+quay_preview = { path = "crates/preview" }
 quay_transfer = { path = "crates/transfer" }
 quay_terminal = { path = "crates/terminal" }
 quay_storage = { path = "crates/storage" }
@@ -24,12 +25,16 @@ alacritty_terminal = "0.26"
 anyhow = "1"
 async-channel = "2"
 async-trait = "0.1"
+base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
 directories = "6"
 futures = "0.3"
 gpui-kit = "1.1"
+hayro = "0.10"
+image = { version = "0.25", default-features = false, features = ["bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp"] }
 jiff = { version = "1", features = ["serde"] }
 keyring = "4"
+resvg = { version = "0.49", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
 rfd = "0.18"
 russh = { version = "0.67", default-features = false, features = ["aws-lc-rs", "flate2", "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
 russh-sftp = "4"
