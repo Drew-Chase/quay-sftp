@@ -12,7 +12,7 @@ use quay_ui::{
 };
 
 use super::arrangement::{Arrangement, Direction, Part, Slot};
-use super::layouts::{Preset, filled, read_layout, with_panel, write_layout};
+use super::layouts::{BeforeHiding, Preset, filled, read_layout, with_panel, write_layout};
 use super::{Content, Workspace};
 
 const SAVE_DELAY: Duration = Duration::from_millis(500);
@@ -29,7 +29,9 @@ impl Workspace {
         cx.spawn_in(window, async move |workspace, cx| {
             let saved = reading.wait().await.flatten().and_then(read_layout);
             let _ = workspace.update_in(cx, |workspace, window, cx| {
-                let layout = saved.unwrap_or_else(|| Preset::FilesOnly.arrangement());
+                let (layout, before_hiding) =
+                    saved.unwrap_or_else(|| (Preset::FilesOnly.arrangement(), BeforeHiding::new()));
+                workspace.before_hiding = before_hiding;
                 workspace.is_loaded = true;
                 workspace.rebuild(layout, window, cx);
                 workspace.follow_path(cx);
@@ -173,7 +175,10 @@ impl Workspace {
     }
 
     fn write_layout(&mut self, cx: &mut Context<Self>) {
-        let Some(layout) = self.capture(cx).and_then(write_layout) else {
+        let Some(layout) = self
+            .capture(cx)
+            .and_then(|layout| write_layout(layout, &self.before_hiding))
+        else {
             return;
         };
         if self.saved.as_ref() == Some(&layout) {
@@ -261,7 +266,9 @@ impl Workspace {
         }
         let hidden = self.hidden_terminals();
         let Some(first) = hidden.first().copied() else {
-            let slot = self.new_slot(Slot::Terminal);
+            // The place may be left from the last time the app ran, when the shell itself is gone.
+            let remembered = self.before_hiding.keys().copied().find(is_terminal);
+            let slot = remembered.unwrap_or_else(|| self.new_slot(Slot::Terminal));
             return self.show(slot, window, cx);
         };
         let anchor = hidden

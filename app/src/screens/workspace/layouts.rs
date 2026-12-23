@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -72,7 +74,20 @@ impl Preset {
 struct SavedLayout {
     version: u32,
     layout: Arrangement,
+    /// Missing in files from before hidden panels were saved.
+    #[serde(default)]
+    hidden: Vec<HiddenPanel>,
 }
+
+/// A panel that is not shown, with the layout from just before it was hidden.
+#[derive(Serialize, Deserialize)]
+struct HiddenPanel {
+    slot: Slot,
+    before: Arrangement,
+}
+
+/// The layouts from just before panels were hidden.
+pub type BeforeHiding = HashMap<Slot, Arrangement>;
 
 /// The panels a new connection starts with: at most one of each kind, because the tabs belong to one server.
 pub fn tidy(layout: Arrangement) -> Option<Arrangement> {
@@ -101,23 +116,50 @@ fn kind_of(slot: Slot) -> Slot {
     }
 }
 
-pub fn write_layout(layout: Arrangement) -> Option<Value> {
+pub fn write_layout(layout: Arrangement, before_hiding: &BeforeHiding) -> Option<Value> {
+    let layout = tidy(layout)?;
+    let mut hidden: Vec<_> = before_hiding
+        .iter()
+        .filter_map(|(slot, before)| {
+            Some(HiddenPanel {
+                slot: kind_of(*slot),
+                before: tidy(before.clone())?,
+            })
+        })
+        .filter(|hidden| is_usable(hidden, &layout))
+        .collect();
+    // The same layout has to give the same file.
+    hidden.sort_by_key(|hidden| format!("{:?}", hidden.slot));
+    hidden.dedup_by_key(|hidden| hidden.slot);
     let saved = SavedLayout {
         version: VERSION,
-        layout: tidy(layout)?,
+        layout,
+        hidden,
     };
     serde_json::to_value(saved).ok()
 }
 
-pub fn read_layout(saved: Value) -> Option<Arrangement> {
+pub fn read_layout(saved: Value) -> Option<(Arrangement, BeforeHiding)> {
     if saved.get("version")?.as_u64()? != u64::from(VERSION) {
         return None;
     }
-    let SavedLayout { layout, .. } = serde_json::from_value(saved).ok()?;
-    if !is_well_formed(&layout, 0) || has_repeated_slot(&layout) {
+    let SavedLayout { layout, hidden, .. } = serde_json::from_value(saved).ok()?;
+    if !is_sound(&layout) {
         return None;
     }
-    tidy(layout).filter(|layout| layout.contains(FILES))
+    let layout = tidy(layout).filter(|layout| layout.contains(FILES))?;
+    let hidden = hidden.into_iter().filter(|hidden| is_usable(hidden, &layout));
+    let before_hiding = hidden.map(|hidden| (hidden.slot, hidden.before)).collect();
+    Some((layout, before_hiding))
+}
+
+fn is_usable(hidden: &HiddenPanel, layout: &Arrangement) -> bool {
+    let HiddenPanel { slot, before } = hidden;
+    is_sound(before) && before.contains(*slot) && !layout.contains(*slot)
+}
+
+fn is_sound(layout: &Arrangement) -> bool {
+    is_well_formed(layout, 0) && !has_repeated_slot(layout)
 }
 
 fn has_repeated_slot(layout: &Arrangement) -> bool {

@@ -6,7 +6,8 @@ use super::*;
 fn saved_layouts_come_back() {
     for preset in Preset::ALL {
         let layout = preset.arrangement();
-        assert_eq!(read_layout(write_layout(layout.clone()).unwrap()), Some(layout));
+        let written = write_layout(layout.clone(), &BeforeHiding::new()).unwrap();
+        assert_eq!(read_layout(written), Some((layout, BeforeHiding::new())));
     }
 }
 
@@ -18,7 +19,7 @@ fn open_tabs_are_not_saved() {
         &[Slot::Terminal(5)],
         &[Slot::Document(6), Slot::Document(7)],
     );
-    let read = read_layout(write_layout(layout).unwrap()).unwrap();
+    let (read, _) = read_layout(write_layout(layout, &BeforeHiding::new()).unwrap()).unwrap();
     assert!(read.has_same_shape(&Preset::EditorOverTerminal.arrangement()));
 }
 
@@ -33,6 +34,24 @@ fn unusable_layouts_are_refused() {
     assert!(read_layout(json!({ "version": 1, "layout": without_files })).is_none());
     let twice = json!({ "tabs": { "slots": ["places", { "files": 0 }, "places"], "active": 0 } });
     assert!(read_layout(json!({ "version": 1, "layout": twice })).is_none());
+}
+
+#[test]
+fn the_places_of_hidden_panels_are_saved() {
+    let before = Preset::EditorOverTerminal.arrangement();
+    let hidden = before.clone().without(TERMINAL).unwrap();
+    let remembered = BeforeHiding::from([(TERMINAL, before)]);
+    let written = write_layout(hidden.clone(), &remembered).unwrap();
+    assert_eq!(read_layout(written), Some((hidden, remembered)));
+}
+
+#[test]
+fn unusable_places_of_hidden_panels_are_left_out() {
+    let files = json!({ "tabs": { "slots": [{ "files": 0 }], "active": 0 } });
+    let hidden = json!([{ "slot": "places", "before": files }]);
+    let saved = json!({ "version": 1, "layout": files, "hidden": hidden });
+    let (_, before_hiding) = read_layout(saved).unwrap();
+    assert!(before_hiding.is_empty());
 }
 
 #[test]
