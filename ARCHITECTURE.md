@@ -10,6 +10,7 @@ One Cargo workspace. Libraries never depend on the app, and only `app` and `crat
 | `crates/ftp` | `quay_ftp` | FTP and FTPS |
 | `crates/transfer` | `quay_transfer` | The transfer queue: progress, cancel, resume, conflicts |
 | `crates/terminal` | `quay_terminal` | Terminal state and key encoding, without drawing |
+| `crates/preview` | `quay_preview` | Turns pictures, drawings and PDF pages into pixels, without drawing them on screen |
 | `crates/storage` | `quay_storage` | Settings, saved connections, bookmarks, layouts, secrets |
 | `crates/update` | `quay_update` | Finding new releases on GitHub and installing them |
 | `crates/ui` | `quay_ui` | Theme, fonts, icons, controls, dock appearance |
@@ -24,6 +25,8 @@ One Cargo workspace. Libraries never depend on the app, and only `app` and `crat
   It looks for a lost connection every 30 seconds and whenever something fails.
 - `Workspace` (`screens/workspace.rs`) owns the panels. It changes the layout by editing an `Arrangement`, a plain
   description of the dock, and rebuilding the dock from it. The same description is what is saved and what presets are.
+- A `Document` (`screens/workspace/document.rs`) is one open file. Its name and first bytes decide whether it is shown
+  as text, a picture, PDF pages or a formatted article. Each open PDF has its own thread.
 - Every action is listed once in `commands.rs`, which feeds the shortcuts, the command palette and the settings.
 
 ## Rules
@@ -31,6 +34,8 @@ One Cargo workspace. Libraries never depend on the app, and only `app` and `crat
 - Network and file work never runs on the UI thread. It runs on a Tokio runtime and answers through channels.
 - Server replies, file names and file contents are untrusted: no panics, bounded memory, and no remote name may lead
   outside the folder the user chose.
+- Previews never use the network and run no scripts. An article shows pictures only from the server it came from.
+- Everything can be reached by keyboard. Controls are Tab stops, and lists are one stop that arrow keys move within.
 - Libraries return typed errors made with `thiserror`. Messages say what happened and what to try next.
 - No `unwrap` or `expect` outside tests, except on data embedded in the program.
 - Tests use temporary folders, an in-memory secret store and `testserver`. They never touch real servers or real app data.

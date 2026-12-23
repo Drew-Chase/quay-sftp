@@ -21,6 +21,7 @@ FileZilla, with a built-in shell, a code editor and dockable panels. See
 | `quay_ftp` | `crates/ftp` | FTP and FTPS | Windows, macOS, Linux |
 | `quay_transfer` | `crates/transfer` | Transfer queue | Windows, macOS, Linux |
 | `quay_terminal` | `crates/terminal` | Terminal state | Windows, macOS, Linux |
+| `quay_preview` | `crates/preview` | Decodes pictures, SVG and PDF | Windows, macOS, Linux |
 | `quay_storage` | `crates/storage` | Local app data and secrets | Windows, macOS, Linux |
 | `quay_update` | `crates/update` | Self-update | Windows, macOS, Linux |
 | `quay_ui` | `crates/ui` | Theme, controls and dock appearance | Windows, macOS, Linux |
