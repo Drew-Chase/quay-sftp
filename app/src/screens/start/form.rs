@@ -150,7 +150,7 @@ impl ConnectionForm {
         ] {
             input.update(cx, |input, cx| input.set_value(text, window, cx));
         }
-        self.protocol = shown.protocol;
+        self.show_protocol(shown.protocol, window, cx);
         (self.method, self.key) = match &shown.auth {
             Auth::Password => (Method::Password, None),
             Auth::Key { file } => (Method::Key, Some(file.clone())),
@@ -168,8 +168,16 @@ impl ConnectionForm {
         cx.notify();
     }
 
-    fn set_protocol(&mut self, protocol: Protocol, cx: &mut Context<Self>) {
+    /// Switches the protocol, and the port that an empty field stands for.
+    fn show_protocol(&mut self, protocol: Protocol, window: &mut Window, cx: &mut Context<Self>) {
         self.protocol = protocol;
+        let port = protocol.default_port().to_string();
+        self.port
+            .update(cx, |input, cx| input.set_placeholder(port, window, cx));
+    }
+
+    fn set_protocol(&mut self, protocol: Protocol, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_protocol(protocol, window, cx);
         if !Method::offered(protocol).contains(&self.method) {
             self.method = Method::Password;
         }
@@ -308,7 +316,9 @@ impl Render for ConnectionForm {
                 SegmentedControl::new("protocol", "Protocol", protocol),
                 |control, family| control.choice(family.name()),
             )
-            .on_select(cx.listener(|form, index: &usize, _, cx| form.set_protocol(FAMILIES[*index], cx)));
+            .on_select(cx.listener(|form, index: &usize, window, cx| {
+                form.set_protocol(FAMILIES[*index], window, cx);
+            }));
         let head = line()
             .justify_between()
             .child(heading(if self.editing.is_some() {
@@ -469,9 +479,9 @@ impl ConnectionForm {
             }));
         let implicit = Switch::new("implicit", self.protocol == Protocol::FtpsImplicit)
             .label("Implicit TLS (older servers, port 990)")
-            .on_change(cx.listener(|form, on: &bool, _, cx| {
+            .on_change(cx.listener(|form, on: &bool, window, cx| {
                 let protocol = if *on { Protocol::FtpsImplicit } else { Protocol::Ftps };
-                form.set_protocol(protocol, cx);
+                form.set_protocol(protocol, window, cx);
             }));
         let two = |left: Field, right: Field| {
             line()

@@ -32,6 +32,8 @@ use crate::session::{Session, SessionEvent};
 use crate::state::AppState;
 
 const WIDE_TOOLBAR: f32 = 720.;
+/// The buttons with their names and the summary beside them.
+const TOOLBAR_WITH_SUMMARY: f32 = 940.;
 const NARROW_TOOLBAR: f32 = 430.;
 
 pub enum FilesEvent {
@@ -817,7 +819,7 @@ impl FilesPanel {
             .when(!is_narrow, |bar| bar.child(separator(cx)).child(fitted(filter)))
             .when(!is_narrow, |bar| bar.child(self.sort_button(icons_only, cx)))
             .child(div().flex_1())
-            .when(!is_measured || width >= px(WIDE_TOOLBAR + 160.), |bar| {
+            .when(!is_measured || width >= px(TOOLBAR_WITH_SUMMARY), |bar| {
                 bar.child(status)
             })
             .when(is_narrow, |bar| bar.child(self.overflow_menu(cx)))
@@ -913,8 +915,11 @@ impl FilesPanel {
     fn summary(&self, cx: &App) -> impl IntoElement + use<> {
         let count = format::count(self.listing.rows().len(), "item");
         let selected = self.listing.selected_keys().len();
-        let time = self.loaded_at.map(format::clock).unwrap_or_default();
-        code_small(format!("{count} · {selected} selected · {time}")).color(cx.colors().text_3)
+        let time = self
+            .loaded_at
+            .map(|time| format!(" · {}", format::clock(time)))
+            .unwrap_or_default();
+        code_small(format!("{count} · {selected} selected{time}")).color(cx.colors().text_3)
     }
 
     fn filter_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {

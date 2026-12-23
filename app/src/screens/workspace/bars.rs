@@ -2,6 +2,7 @@ use gpui_kit::{
     Action, Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, Window, div,
     prelude::FluentBuilder, px,
 };
+use quay_transfer::State;
 use quay_ui::{frame, prelude::*, tooltip::tooltip};
 
 use super::Workspace;
@@ -152,10 +153,14 @@ impl Workspace {
         let speed: u64 = session
             .transfers()
             .iter()
+            .filter(|transfer| transfer.state == State::Running)
             .map(|transfer| transfer.bytes_per_second)
             .sum();
         let transfers = (active > 0).then(|| {
-            let text = format!("{} · {}/s", format::count(active, "transfer"), format::size(speed));
+            let mut text = format::count(active, "transfer");
+            if speed > 0 {
+                text = format!("{text} · {}/s", format::size(speed));
+            }
             line()
                 .id("transfer-status")
                 .flex_none()

@@ -437,7 +437,7 @@ impl Render for Workspace {
             let reconnect = Button::new("reconnect", "Reconnect")
                 .primary()
                 .on_click(cx.listener(|_, _, _, cx| cx.emit(WorkspaceEvent::Reconnect)));
-            let text = "The connection was lost. Open files keep your changes, and transfers wait.";
+            let text = "The connection was lost. Open files keep your changes. Transfers that stop can be tried again.";
             line()
                 .flex_none()
                 .p(px(8.))

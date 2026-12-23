@@ -106,7 +106,7 @@ impl TransfersPanel {
             .child(
                 column()
                     .flex_none()
-                    .w(px(190.))
+                    .w(px(240.))
                     .gap(px(5.))
                     .child(code_small(status(transfer)).truncate().color(match transfer.state {
                         State::Failed(_) => colors.danger,
