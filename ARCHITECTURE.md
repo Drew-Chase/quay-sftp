@@ -17,6 +17,8 @@ One Cargo workspace. Libraries never depend on the app, and only `app` and `crat
 | `tools/packager` | `packager` | Icons, installers, checksums, library licenses |
 | `tools/testserver` | `testserver` | Local SFTP and FTP servers for development and tests |
 
+`website` holds quayapp.com. It is not part of the workspace and has its own [README](website/README.md).
+
 ## Inside the app
 
 - `app/src/services.rs` holds the Tokio runtime and storage. `state` holds what every screen shares: connections,

@@ -27,6 +27,7 @@ FileZilla, with a built-in shell, a code editor and dockable panels. See
 | `quay_ui` | `crates/ui` | Theme, controls and dock appearance | Windows, macOS, Linux |
 | `packager` | `tools/packager` | Builds installers and packages | Developer machines and CI |
 | `testserver` | `tools/testserver` | Local servers for development and tests | Developer machines and CI |
+| `quay-website` | `website` | quayapp.com: React, HeroUI and PHP | The web server |
 
 Folder names leave out the `quay_` prefix. Select a package by its package name:
 `cargo test --package quay_core`, or `just test quay_core`. The app package is
