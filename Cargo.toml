@@ -20,6 +20,7 @@ quay_update = { path = "crates/update" }
 quay_ui = { path = "crates/ui" }
 testserver = { path = "tools/testserver" }
 
+alacritty_terminal = "0.26"
 anyhow = "1"
 async-channel = "2"
 async-trait = "0.1"
