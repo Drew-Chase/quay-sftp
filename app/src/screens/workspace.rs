@@ -300,6 +300,41 @@ impl Workspace {
         }
     }
 
+    /// Goes to the next panel on the screen.
+    fn step_panel(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let shown: Vec<_> = self.arrangement.shown().collect();
+        let Some(slot) = beside(&shown, self.focused, forward) else {
+            return;
+        };
+        self.area.update(cx, |area, cx| area.set_zoomed_out(window, cx));
+        self.focus(slot, window, cx);
+        self.focused = Some(slot);
+        let Some(panel) = self.panels.get(&slot).map(|panel| panel.view.focus_handle(cx)) else {
+            return;
+        };
+        if matches!(slot, Slot::Places | Slot::Transfers) {
+            // These panels are lists of buttons, so the first of them gets the focus.
+            window.defer(cx, move |window, cx| {
+                window.focus_next(cx);
+                if !panel.contains_focused(window, cx) {
+                    panel.focus(window, cx);
+                }
+            });
+        }
+    }
+
+    /// Goes to the next tab beside the one in use.
+    fn step_tab(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let used = self.focused.unwrap_or(self.active_files);
+        let next = self.arrangement.groups().into_iter().find_map(|(slots, _)| {
+            let holds_it = slots.contains(&used);
+            holds_it.then(|| beside(slots, Some(used), forward)).flatten()
+        });
+        if let Some(slot) = next {
+            self.show(slot, window, cx);
+        }
+    }
+
     pub fn focus_files(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.focus(self.active_files, window, cx);
     }
@@ -406,6 +441,7 @@ impl Workspace {
         let document = cx.new(|cx| DocumentPanel::new(session, path.clone(), window, cx));
         let events = cx.subscribe_in(&document, window, move |workspace, _, event, window, cx| match event {
             DocumentEvent::Close => workspace.close(slot, window, cx),
+            DocumentEvent::Open(path) => workspace.open_file(path, window, cx),
         });
         self.add(
             slot,
@@ -420,15 +456,36 @@ impl Workspace {
         self.focus(slot, window, cx);
     }
 
-    fn save_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(OpenPanel {
-            content: Content::Document(document),
-            ..
-        }) = self.focused.and_then(|slot| self.panels.get(&slot))
-        {
-            document.clone().update(cx, |document, cx| document.save(window, cx));
+    fn focused_document(&self) -> Option<Entity<DocumentPanel>> {
+        match &self.panels.get(&self.focused?)?.content {
+            Content::Document(document) => Some(document.clone()),
+            _ => None,
         }
     }
+
+    fn save_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(document) = self.focused_document() {
+            document.update(cx, |document, cx| document.save(window, cx));
+        }
+    }
+
+    fn toggle_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(document) = self.focused_document() {
+            document.update(cx, |document, cx| document.toggle_preview(window, cx));
+        }
+    }
+}
+
+/// The neighbor of a panel, going around at the ends.
+fn beside(slots: &[Slot], slot: Option<Slot>, forward: bool) -> Option<Slot> {
+    let count = slots.len();
+    let index = slot.and_then(|slot| slots.iter().position(|other| *other == slot));
+    let next = match (index, forward) {
+        (Some(index), true) => (index + 1) % count,
+        (Some(index), false) => (index + count - 1) % count,
+        (None, _) => 0,
+    };
+    slots.get(next).copied()
 }
 
 impl Render for Workspace {

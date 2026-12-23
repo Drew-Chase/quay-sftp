@@ -130,7 +130,7 @@ impl PanelFace for PlacesPanel {
 }
 
 impl Render for PlacesPanel {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let session = self.session.read(cx);
         let home = session.home().clone();
         let bookmarks: Vec<_> = session
@@ -149,7 +149,7 @@ impl Render for PlacesPanel {
         let remote = std::iter::once((home, false)).chain(bookmarks.into_iter().map(|path| (path, true)));
         let remote: Vec<_> = remote
             .enumerate()
-            .map(|(index, (path, can_remove))| self.remote_place(index, path, can_remove, cx))
+            .map(|(index, (path, can_remove))| self.remote_place(index, path, can_remove, window, cx))
             .collect();
         let settings = self.state.settings.read(cx).current();
         let usual = settings.download_folder.clone().or_else(usual_download_folder);
@@ -159,9 +159,11 @@ impl Render for PlacesPanel {
             .into_iter()
             .chain(local.into_iter().map(|folder| (folder, true)))
             .enumerate()
-            .map(|(index, (folder, can_remove))| self.local_place(index, folder, can_remove, cx))
+            .map(|(index, (folder, can_remove))| self.local_place(index, folder, can_remove, window, cx))
             .collect();
         let list = column()
+            .id("place-list")
+            .on_key_down(walk_with_arrows)
             .gap(px(2.))
             .p(px(10.))
             .child(section("Remote", add_remote))
@@ -181,7 +183,7 @@ impl Render for PlacesPanel {
                     .min_h_0()
                     .child(scroll::vertical("places").size_full().child(list)),
             )
-            .children(self.transfers(cx))
+            .children(self.transfers(window, cx))
     }
 }
 
@@ -200,12 +202,14 @@ impl PlacesPanel {
         text: String,
         mark: Icon,
         is_current: bool,
-        cx: &Context<Self>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
     ) -> gpui_kit::Stateful<Div> {
         let colors = cx.colors();
         let ink = if is_current { colors.text_1 } else { colors.text_2 };
         div()
             .id(id)
+            .keyboard_stop(id, window, cx)
             .flex()
             .w_full()
             .items_center()
@@ -233,13 +237,21 @@ impl PlacesPanel {
         index: usize,
         path: RemotePath,
         can_remove: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let is_current = path == self.current;
         let mark = if can_remove { Icon::Server } else { Icon::Folder };
         let opened = path.clone();
-        let place = Self::place(("remote-place", index), path.as_str().to_owned(), mark, is_current, cx)
-            .on_click(cx.listener(move |_, _, _, cx| cx.emit(PlacesEvent::OpenRemote(opened.clone()))));
+        let place = Self::place(
+            ("remote-place", index),
+            path.as_str().to_owned(),
+            mark,
+            is_current,
+            window,
+            cx,
+        )
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(PlacesEvent::OpenRemote(opened.clone()))));
         let places = cx.entity();
         ContextMenu::new(("remote-menu", index), move |_, _| {
             let (places, path) = (places.clone(), path.clone());
@@ -259,11 +271,19 @@ impl PlacesPanel {
         index: usize,
         folder: PathBuf,
         can_remove: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let opened = folder.clone();
-        let place = Self::place(("local-place", index), short_path(&folder), Icon::Device, false, cx)
-            .on_click(cx.listener(move |_, _, _, cx| cx.emit(PlacesEvent::OpenLocal(opened.clone()))));
+        let place = Self::place(
+            ("local-place", index),
+            short_path(&folder),
+            Icon::Device,
+            false,
+            window,
+            cx,
+        )
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(PlacesEvent::OpenLocal(opened.clone()))));
         let places = cx.entity();
         ContextMenu::new(("local-menu", index), move |_, _| {
             let (places, folder) = (places.clone(), folder.clone());
@@ -282,7 +302,7 @@ impl PlacesPanel {
         .child(place)
     }
 
-    fn transfers(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+    fn transfers(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let colors = cx.colors();
         let session = self.session.read(cx);
         let transfers = session.transfers();
@@ -325,6 +345,7 @@ impl PlacesPanel {
                 )
                 .child(ProgressBar::new(transfer.progress()))
         });
+        let rows = rows.collect::<Vec<_>>();
         let label = if active > 0 {
             format!("{active} active")
         } else {
@@ -336,6 +357,8 @@ impl PlacesPanel {
             .child(caption(label).color(if active > 0 { colors.accent } else { colors.text_3 }));
         let list = div()
             .id("transfers-mini")
+            .aria_label("Show transfers")
+            .keyboard_stop("transfers-mini", window, cx)
             .flex()
             .flex_col()
             .flex_none()
@@ -345,7 +368,7 @@ impl PlacesPanel {
             .cursor_pointer()
             .on_click(cx.listener(|_, _, _, cx| cx.emit(PlacesEvent::ShowTransfers)))
             .child(head)
-            .children(rows.collect::<Vec<_>>());
+            .children(rows);
         Some(list)
     }
 }

@@ -4,12 +4,13 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use gpui_kit::{
     AnyElement, App, AppContext, ClickEvent, Context, Div, Entity, EntityId, ExternalPaths, FocusHandle, Hsla,
     InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render,
     ScrollStrategy, SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, Styled,
-    UniformListScrollHandle, Window, canvas, div, prelude::FluentBuilder, px, uniform_list,
+    UniformListScrollHandle, Window, canvas, div, point, prelude::FluentBuilder, px, uniform_list,
 };
 use quay_core::{Entry, EntryKind, RemotePath};
 use quay_storage::FileView;
@@ -23,6 +24,8 @@ const TILE_WIDTH: f32 = 116.;
 const TILE_HEIGHT: f32 = 92.;
 const INDENT: f32 = 18.;
 const PAGE: isize = 12;
+/// Letters typed after a longer pause start a new name.
+const TYPING_PAUSE: Duration = Duration::from_millis(900);
 
 /// Files that are being dragged inside the app.
 #[derive(Clone)]
@@ -76,6 +79,8 @@ pub struct ListState {
     scroll: UniformListScrollHandle,
     width: Rc<Cell<Pixels>>,
     pressed_row: bool,
+    /// The beginning of a name that is being typed, and when its last letter came.
+    typed: Option<(String, Instant)>,
     /// The dragged selection and the selection it was made from.
     selection_drag: Option<(Rc<BTreeSet<String>>, DraggedFiles)>,
 }
@@ -87,8 +92,14 @@ impl ListState {
             scroll: UniformListScrollHandle::new(),
             width: Rc::default(),
             pressed_row: false,
+            typed: None,
             selection_drag: None,
         }
+    }
+
+    fn typed_recently(&self) -> Option<&str> {
+        let (text, time) = self.typed.as_ref()?;
+        (time.elapsed() < TYPING_PAUSE).then_some(text)
     }
 
     pub fn width(&self) -> Pixels {
@@ -194,19 +205,27 @@ pub fn file_list<B: Browse>(browser: &mut B, window: &mut Window, cx: &mut Conte
     };
     let highlight = cx.colors().accent;
     let menu_for = this.clone();
-    let area = ContextMenu::new("files-menu", move |_, cx| menu_for.read(cx).menu(&menu_for, cx))
-        .flex_1()
-        .min_h_0()
-        .child(list);
+    let area = div().flex_1().min_h_0().child(list);
     let is_grid = view == FileView::Grid;
-    div()
+    let line_height = if is_grid { TILE_HEIGHT } else { ROW_HEIGHT };
+    let cursor_line = browser.listing().cursor().map(|cursor| cursor / per_line);
+    let below_cursor = move |_: &App| {
+        let rows = scroll.0.borrow().base_handle.clone();
+        let line = cursor_line? as f32 + 1.;
+        let down = px(line * line_height) + rows.offset().y;
+        let down = down.clamp(px(0.), rows.bounds().size.height);
+        Some(rows.bounds().origin + point(px(40.), down))
+    };
+    let shows_focus = is_focused && cursor_line.is_none() && window.last_input_was_keyboard();
+    let area = div()
         .id("file-list")
         .relative()
         .flex()
         .flex_col()
         .flex_1()
         .min_h_0()
-        .track_focus(&focus)
+        .size_full()
+        .track_focus(&focus.tab_index(0).tab_stop(true))
         .on_mouse_down(MouseButton::Left, cx.listener(clear))
         .on_key_down(cx.listener(move |browser, event, window, cx| {
             on_key(browser, event, per_line as isize, window, cx);
@@ -222,6 +241,14 @@ pub fn file_list<B: Browse>(browser: &mut B, window: &mut Window, cx: &mut Conte
         }))
         .child(measure)
         .when(!is_grid, |area| area.child(header(browser, &columns, cx)))
+        .child(area)
+        .when(shows_focus, |area| {
+            area.child(div().absolute().inset_0().border_1().border_color(highlight))
+        });
+    ContextMenu::new("files-menu", move |_, cx| menu_for.read(cx).menu(&menu_for, cx))
+        .key_position(below_cursor)
+        .flex_1()
+        .min_h_0()
         .child(area)
         .into_any_element()
 }
@@ -577,11 +604,14 @@ fn pick_of(modifiers: gpui_kit::Modifiers, cx: &App) -> Pick {
 
 fn on_key<B: Browse>(browser: &mut B, event: &KeyDownEvent, per_line: isize, window: &mut Window, cx: &mut Context<B>) {
     let modifiers = event.keystroke.modifiers;
-    if modifiers.secondary(cx) || modifiers.alt {
+    if modifiers.alt {
         return;
     }
     let listing = browser.listing_mut();
     let key = event.keystroke.key.as_str();
+    if modifiers.secondary(cx) && !matches!(key, "up" | "down" | "space") {
+        return;
+    }
     let step = match key {
         "up" => -per_line,
         "down" => per_line,
@@ -603,16 +633,50 @@ fn on_key<B: Browse>(browser: &mut B, event: &KeyDownEvent, per_line: isize, win
             }
             return;
         }
-        _ => return,
+        "space" if browser.list_state().typed_recently().is_none() => {
+            let Some(index) = browser.listing().cursor() else {
+                return;
+            };
+            let toggles = Pick {
+                toggles: true,
+                extends: false,
+            };
+            browser.listing_mut().pick(index, toggles);
+            cx.stop_propagation();
+            cx.notify();
+            return;
+        }
+        _ => return type_name(browser, event, per_line, cx),
     };
     cx.stop_propagation();
-    listing.move_cursor(step, modifiers.shift);
-    if let Some(index) = listing.cursor() {
+    match modifiers.secondary(cx) {
+        true => listing.step_cursor(step),
+        false => listing.move_cursor(step, modifiers.shift),
+    }
+    show_cursor(browser, per_line, cx);
+}
+
+/// Jumps to the file whose name is typed.
+fn type_name<B: Browse>(browser: &mut B, event: &KeyDownEvent, per_line: isize, cx: &mut Context<B>) {
+    let modifiers = event.keystroke.modifiers;
+    let text = event.keystroke.key_char.as_deref().unwrap_or_default();
+    let is_text = !text.is_empty() && !text.chars().any(char::is_control);
+    if !is_text || modifiers.control || modifiers.platform {
+        return;
+    }
+    cx.stop_propagation();
+    let state = browser.list_state();
+    let beginning = state.typed_recently().unwrap_or_default().to_owned() + text;
+    state.typed = Some((beginning.clone(), Instant::now()));
+    browser.listing_mut().pick_beginning(&beginning);
+    show_cursor(browser, per_line, cx);
+}
+
+fn show_cursor<B: Browse>(browser: &mut B, per_line: isize, cx: &mut Context<B>) {
+    if let Some(index) = browser.listing().cursor() {
         let line = index / per_line.max(1) as usize;
-        browser
-            .list_state()
-            .scroll
-            .scroll_to_item(line, ScrollStrategy::Nearest);
+        let scroll = &browser.list_state().scroll;
+        scroll.scroll_to_item(line, ScrollStrategy::Nearest);
     }
     cx.notify();
 }

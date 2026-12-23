@@ -286,6 +286,32 @@ impl Listing {
         );
     }
 
+    /// Moves on without changing the selection.
+    pub fn step_cursor(&mut self, step: isize) {
+        let Some(last) = self.rows.len().checked_sub(1) else {
+            return;
+        };
+        let next = self
+            .cursor()
+            .map_or(0, |index| index.saturating_add_signed(step).min(last));
+        self.cursor = Some(self.rows[next].key.clone());
+    }
+
+    /// Picks the next name with this beginning. A longer beginning may still match the row it is on.
+    pub fn pick_beginning(&mut self, beginning: &str) {
+        let count = self.rows.len();
+        let is_longer = beginning.chars().nth(1).is_some();
+        let start = self
+            .cursor()
+            .map_or(0, |index| if is_longer { index } else { index + 1 });
+        let beginning = beginning.to_lowercase();
+        let mut following = (start..start + count).map(|index| index % count);
+        let found = following.find(|index| self.rows[*index].entry.name.to_lowercase().starts_with(&beginning));
+        if let Some(index) = found {
+            self.pick(index, Pick::default());
+        }
+    }
+
     pub fn select_all(&mut self) {
         self.selected = Rc::new(self.rows.iter().map(|row| row.key.clone()).collect());
     }

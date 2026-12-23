@@ -94,7 +94,7 @@ fn matches(profile: &Profile, wanted: &str) -> bool {
 }
 
 impl Render for Connections {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.colors();
         let all = self.state.profiles.read(cx).all();
         let (count, favorites) = (all.len(), all.iter().filter(|profile| profile.favorite).count());
@@ -106,8 +106,8 @@ impl Render for Connections {
         let tabs = line()
             .gap(px(2.))
             .line_below(cx)
-            .child(self.tab("All", count, Shown::All, cx))
-            .child(self.tab("Favorites", favorites, Shown::Favorites, cx));
+            .child(self.tab("All", count, Shown::All, window, cx))
+            .child(self.tab("Favorites", favorites, Shown::Favorites, window, cx));
         let matching = self.matching(cx);
         let list = if matching.is_empty() {
             let empty = match (count, self.shown) {
@@ -123,11 +123,16 @@ impl Render for Connections {
             let cards = matching
                 .into_iter()
                 .enumerate()
-                .map(|(index, profile)| self.card(index, profile, cx));
+                .map(|(index, profile)| self.card(index, profile, window, cx))
+                .collect::<Vec<_>>();
             div().flex_1().min_h_0().child(
-                scroll::vertical("connections")
-                    .size_full()
-                    .child(column().gap(px(4.)).children(cards)),
+                scroll::vertical("connections").size_full().child(
+                    column()
+                        .id("cards")
+                        .on_key_down(walk_with_arrows)
+                        .gap(px(4.))
+                        .children(cards),
+                ),
             )
         };
         let footer = line()
@@ -159,12 +164,20 @@ impl Render for Connections {
 }
 
 impl Connections {
-    fn tab(&self, name: &'static str, count: usize, shown: Shown, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn tab(
+        &self,
+        name: &'static str,
+        count: usize,
+        shown: Shown,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let colors = cx.colors();
         let is_active = self.shown == shown;
         div()
             .id(name)
-            .relative()
+            .aria_label(name)
+            .keyboard_stop(name, window, cx)
             .flex()
             .items_center()
             .gap(px(6.))
@@ -198,7 +211,13 @@ impl Connections {
             })
     }
 
-    fn card(&self, index: usize, profile: Profile, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn card(
+        &self,
+        index: usize,
+        profile: Profile,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let colors = cx.colors();
         let tag = profile.tag.map(|tag| Chip::new(tag.name()).color(tag_color(tag, cx)));
         let used = profile.last_used.map(crate::format::date).unwrap_or_default();
@@ -206,6 +225,8 @@ impl Connections {
         let menu_profile = profile.clone();
         let content = div()
             .id(("connection", index))
+            .aria_label(profile.title().to_owned())
+            .keyboard_stop(("connection", index), window, cx)
             .flex()
             .flex_1()
             .min_w_0()

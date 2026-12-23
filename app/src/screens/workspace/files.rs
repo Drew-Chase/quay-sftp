@@ -680,7 +680,7 @@ impl Browse for FilesPanel {
                     }
                 }))
             } else {
-                menu.item(item("Edit", Icon::Edit, |files, window, cx| {
+                menu.item(item("Open", Icon::Preview, |files, window, cx| {
                     files.open_selected(window, cx)
                 }))
             };
@@ -1033,6 +1033,20 @@ impl Render for FilesPanel {
             .on_action(cx.listener(|files, _: &SelectAll, _, cx| files.select_all(cx)))
             .on_action(cx.listener(|files, _: &CopyPath, _, cx| files.copy_path(cx)))
             .on_action(cx.listener(|files, _: &ToggleFilter, window, cx| files.toggle_filter(window, cx)))
+            .on_mouse_down(
+                BACK_BUTTON,
+                cx.listener(|files, _, _, cx| {
+                    cx.stop_propagation();
+                    files.go_back(cx);
+                }),
+            )
+            .on_mouse_down(
+                FORWARD_BUTTON,
+                cx.listener(|files, _, _, cx| {
+                    cx.stop_propagation();
+                    files.go_forward(cx);
+                }),
+            )
             .child(self.toolbar(cx))
             .when(self.shows_filter, |panel| panel.child(self.filter_bar(cx)))
             .child(content)

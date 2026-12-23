@@ -1,4 +1,4 @@
-use gpui_kit::{Action, App, Context, Div, Entity, InteractiveElement, Window};
+use gpui_kit::{Action, App, Context, Div, Entity, InteractiveElement, MouseButton, Window};
 
 use super::Workspace;
 use super::arrangement::Slot;
@@ -14,6 +14,8 @@ type OnWorkspace = fn(&mut Workspace, &mut Window, &mut Context<Workspace>);
 pub fn with_commands(root: Div, workspace: &Entity<Workspace>) -> Div {
     let root = files::<GoBack>(root, workspace, |files, _, cx| files.go_back(cx));
     let root = files::<GoForward>(root, workspace, |files, _, cx| files.go_forward(cx));
+    let root = on_button(root, BACK_BUTTON, workspace, |files, _, cx| files.go_back(cx));
+    let root = on_button(root, FORWARD_BUTTON, workspace, |files, _, cx| files.go_forward(cx));
     let root = files::<GoUp>(root, workspace, |files, _, cx| files.go_up(cx));
     let root = files::<GoHome>(root, workspace, |files, _, cx| files.go_home(cx));
     let root = files::<Refresh>(root, workspace, |files, _, cx| files.reload(cx));
@@ -42,6 +44,7 @@ pub fn with_commands(root: Div, workspace: &Entity<Workspace>) -> Div {
         workspace.open_terminal(None, window, cx)
     });
     let root = on::<SaveFile>(root, workspace, Workspace::save_file);
+    let root = on::<TogglePreview>(root, workspace, Workspace::toggle_preview);
     let root = on::<ToggleHiddenFiles>(root, workspace, |workspace, _, cx| {
         workspace.state.settings.update(cx, |settings, cx| {
             settings.change(|settings| settings.show_hidden_files = !settings.show_hidden_files, cx);
@@ -57,6 +60,18 @@ pub fn with_commands(root: Div, workspace: &Entity<Workspace>) -> Div {
         workspace.toggle(Slot::Transfers, window, cx);
     });
     let root = on::<ToggleTerminal>(root, workspace, Workspace::toggle_terminals);
+    let root = on::<NextPanel>(root, workspace, |workspace, window, cx| {
+        workspace.step_panel(true, window, cx)
+    });
+    let root = on::<PreviousPanel>(root, workspace, |workspace, window, cx| {
+        workspace.step_panel(false, window, cx)
+    });
+    let root = on::<NextPanelTab>(root, workspace, |workspace, window, cx| {
+        workspace.step_tab(true, window, cx)
+    });
+    let root = on::<PreviousPanelTab>(root, workspace, |workspace, window, cx| {
+        workspace.step_tab(false, window, cx)
+    });
     on::<ResetLayout>(root, workspace, |workspace, window, cx| {
         workspace.use_preset(Preset::FilesOnly, window, cx);
     })
@@ -73,12 +88,19 @@ fn on<A: Action>(root: Div, workspace: &Entity<Workspace>, run: OnWorkspace) -> 
 
 fn files<A: Action>(root: Div, workspace: &Entity<Workspace>, run: OnFiles) -> Div {
     let workspace = workspace.clone();
-    root.on_action(move |_: &A, window: &mut Window, cx: &mut App| {
-        if overlay::is_open(cx) {
-            return;
-        }
-        if let Some(files) = workspace.read(cx).active_files() {
-            files.update(cx, |files, cx| run(files, window, cx));
-        }
-    })
+    root.on_action(move |_: &A, window: &mut Window, cx: &mut App| on_files(&workspace, run, window, cx))
+}
+
+fn on_button(root: Div, button: MouseButton, workspace: &Entity<Workspace>, run: OnFiles) -> Div {
+    let workspace = workspace.clone();
+    root.on_mouse_down(button, move |_, window, cx| on_files(&workspace, run, window, cx))
+}
+
+fn on_files(workspace: &Entity<Workspace>, run: OnFiles, window: &mut Window, cx: &mut App) {
+    if overlay::is_open(cx) {
+        return;
+    }
+    if let Some(files) = workspace.read(cx).active_files() {
+        files.update(cx, |files, cx| run(files, window, cx));
+    }
 }

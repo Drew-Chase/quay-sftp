@@ -1,8 +1,13 @@
+mod article;
+mod opened;
+mod pages;
+mod scrolling;
+
 use std::sync::Arc;
 
 use gpui_kit::{
-    AnyElement, App, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, Styled, Subscription, Task, Window,
+    AnyElement, App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
+    IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task, Window,
     base::dock::{Panel, PanelEvent},
     component::input::{EditorState, InputEvent},
     div,
@@ -11,6 +16,7 @@ use gpui_kit::{
 };
 use jiff::Timestamp;
 use quay_core::{Error, RemoteFs, RemotePath, Result};
+use quay_preview::{Kind, Picture, PreviewError};
 use quay_ui::{
     code_editor::{CodeEditor, editor_state, language_of},
     dock::PanelFace,
@@ -22,13 +28,21 @@ use quay_ui::{
 use crate::format;
 use crate::screens::dialogs::ConfirmDialog;
 use crate::screens::sentence;
-use crate::session::text_file::{Encoding, LARGEST, decode, encode};
+use crate::session::text_file::{Encoding, encode};
 use crate::session::{Session, SessionEvent};
+use article::Article;
+use opened::{Opened, largest};
+use pages::PagesView;
 
 pub enum DocumentEvent {
     /// Close the tab. Nothing in it is worth keeping any more.
     Close,
+    /// Open another file of the same server, which a link leads to.
+    Open(RemotePath),
 }
+
+/// A link to a file on the same server was clicked.
+struct LinkEvent(RemotePath);
 
 /// How the file looked on the server when it was read or saved last.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,10 +59,26 @@ enum Content {
         encoding: Encoding,
         saved: SharedString,
         is_dirty: bool,
+        preview: Option<Preview>,
     },
+    Pages(Entity<PagesView>),
 }
 
-/// A file from the server in the code editor.
+/// How a text file looks to its readers.
+struct Preview {
+    is_shown: bool,
+    look: Look,
+}
+
+enum Look {
+    /// Not drawn yet.
+    Pending,
+    Article(Entity<Article>),
+    Drawing(Entity<PagesView>),
+    Failed(PreviewError),
+}
+
+/// A file from the server, in the code editor or as a preview.
 pub struct DocumentPanel {
     session: Entity<Session>,
     path: RemotePath,
@@ -56,7 +86,9 @@ pub struct DocumentPanel {
     stamp: Option<Stamp>,
     saving: Option<Task<()>>,
     focus: FocusHandle,
+    drawing: Option<Task<()>>,
     _changes: Option<Subscription>,
+    _links: Option<Subscription>,
 }
 
 impl EventEmitter<PanelEvent> for DocumentPanel {}
@@ -78,19 +110,36 @@ async fn stamp_of(fs: &dyn RemoteFs, path: &RemotePath) -> Result<Stamp> {
 
 async fn read(fs: Arc<dyn RemoteFs>, path: RemotePath) -> Result<(Vec<u8>, Stamp)> {
     let stamp = stamp_of(fs.as_ref(), &path).await?;
-    if stamp.size.is_some_and(|size| size > LARGEST) {
+    let largest = largest(path.name());
+    if stamp.size.is_some_and(|size| size > largest) {
         return Err(Error::Server(format!(
             "this file is larger than {}",
-            format::size(LARGEST)
+            format::size(largest)
         )));
     }
-    let mut bytes = Limited(Vec::new());
+    let mut bytes = Limited::new(largest);
     fs.download(&path, 0, &mut bytes).await?;
-    Ok((bytes.0, stamp))
+    Ok((bytes.into_bytes(), stamp))
 }
 
 /// Stops a download that turns out larger than the server said.
-struct Limited(Vec<u8>);
+struct Limited {
+    bytes: Vec<u8>,
+    most: u64,
+}
+
+impl Limited {
+    fn new(most: u64) -> Self {
+        Self {
+            bytes: Vec::new(),
+            most,
+        }
+    }
+
+    fn into_bytes(self) -> Vec<u8> {
+        self.bytes
+    }
+}
 
 impl tokio::io::AsyncWrite for Limited {
     fn poll_write(
@@ -98,10 +147,10 @@ impl tokio::io::AsyncWrite for Limited {
         _: &mut std::task::Context<'_>,
         bytes: &[u8],
     ) -> std::task::Poll<std::io::Result<usize>> {
-        if self.0.len() + bytes.len() > LARGEST as usize {
-            return std::task::Poll::Ready(Err(std::io::Error::other("the file is too large for the editor")));
+        if (self.bytes.len() + bytes.len()) as u64 > self.most {
+            return std::task::Poll::Ready(Err(std::io::Error::other("the file is too large to open")));
         }
-        self.0.extend_from_slice(bytes);
+        self.bytes.extend_from_slice(bytes);
         std::task::Poll::Ready(Ok(bytes.len()))
     }
 
@@ -142,7 +191,9 @@ impl DocumentPanel {
             stamp: None,
             saving: None,
             focus: cx.focus_handle(),
+            drawing: None,
             _changes: None,
+            _links: None,
         };
         panel.load(window, cx);
         panel
@@ -160,12 +211,21 @@ impl DocumentPanel {
         self.content = Content::Loading;
         let path = self.path.clone();
         let reading = self.session.read(cx).run(|fs| read(fs, path));
+        let name = self.path.name().to_owned();
         self.saving = Some(cx.spawn_in(window, async move |panel, cx| {
-            let outcome = reading.await;
+            let outcome = match reading.await {
+                Ok((bytes, stamp)) => {
+                    let opening = cx.background_executor();
+                    let opened = opening.spawn(async move { opened::open(&name, bytes) }).await;
+                    Ok((opened, stamp))
+                }
+                Err(error) => Err(error),
+            };
             let _ = panel.update_in(cx, |panel, window, cx| {
                 panel.saving = None;
                 match outcome {
-                    Ok((bytes, stamp)) => panel.show(bytes, stamp, window, cx),
+                    Ok((Ok(opened), stamp)) => panel.show(opened, stamp, window, cx),
+                    Ok((Err(reason), _)) => panel.content = Content::Refused(reason),
                     Err(error) => {
                         panel.session.update(cx, |session, cx| session.heard(&error, cx));
                         panel.content = Content::Refused(sentence(&error.to_string()));
@@ -177,20 +237,22 @@ impl DocumentPanel {
         cx.notify();
     }
 
-    fn show(&mut self, bytes: Vec<u8>, stamp: Stamp, window: &mut Window, cx: &mut Context<Self>) {
-        let (text, encoding) = match decode(bytes) {
-            Ok(decoded) => decoded,
-            Err(reason) => {
-                self.content = Content::Refused(reason.to_owned());
-                return;
+    fn show(&mut self, opened: Opened, stamp: Stamp, window: &mut Window, cx: &mut Context<Self>) {
+        let had_focus = self.focus.contains_focused(window, cx);
+        self.stamp = Some(stamp);
+        let (text, encoding) = match opened {
+            Opened::Text { text, encoding } => (text, encoding),
+            Opened::Picture(picture) => {
+                self.content = Content::Pages(cx.new(|cx| PagesView::picture(picture, cx)));
+                return self.settle(had_focus, window, cx);
+            }
+            Opened::Pdf(pdf) => {
+                self.content = Content::Pages(cx.new(|cx| PagesView::pdf(pdf, cx)));
+                return self.settle(had_focus, window, cx);
             }
         };
         let saved = SharedString::from(text);
         let editor = editor_state(language_of(self.path.name()), saved.clone(), window, cx);
-        let had_focus = self.focus.contains_focused(window, cx);
-        if had_focus {
-            editor.update(cx, |editor, cx| editor.focus(window, cx));
-        }
         self._changes = Some(cx.subscribe(&editor, |panel, editor, event: &InputEvent, cx| {
             if let (InputEvent::Change, Content::Text { saved, is_dirty, .. }) = (event, &mut panel.content) {
                 let editor = editor.read(cx);
@@ -198,13 +260,108 @@ impl DocumentPanel {
             }
             cx.notify();
         }));
-        self.stamp = Some(stamp);
+        let has_preview = Kind::of(self.path.name()).is_some_and(Kind::is_text);
         self.content = Content::Text {
             editor,
             encoding,
             saved,
             is_dirty: false,
+            preview: has_preview.then_some(Preview {
+                is_shown: true,
+                look: Look::Pending,
+            }),
         };
+        self.draw_preview(window, cx);
+        self.settle(had_focus, window, cx);
+    }
+
+    /// Moves the focus to the new content if the panel had it.
+    fn settle(&self, had_focus: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if had_focus {
+            self.focus_handle(cx).focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Changes between the text of a file and how it looks to its readers.
+    pub fn toggle_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Content::Text {
+            preview: Some(preview), ..
+        } = &mut self.content
+        else {
+            return;
+        };
+        preview.is_shown = !preview.is_shown;
+        let had_focus = self.focus.contains_focused(window, cx);
+        self.draw_preview(window, cx);
+        self.settle(had_focus, window, cx);
+    }
+
+    /// Brings the preview up to date with the text in the editor.
+    fn draw_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Content::Text {
+            editor,
+            preview: Some(preview),
+            ..
+        } = &mut self.content
+        else {
+            return;
+        };
+        if !preview.is_shown {
+            return;
+        }
+        let text = editor.read(cx).value();
+        if Kind::of(self.path.name()) == Some(Kind::Drawing) {
+            let drawing = cx.background_executor().spawn(async move { Picture::draw(&text) });
+            self.drawing = Some(cx.spawn_in(window, async move |panel, cx| {
+                let drawn = drawing.await;
+                let _ = panel.update_in(cx, |panel, window, cx| panel.show_drawing(drawn, window, cx));
+            }));
+            return;
+        }
+        if let Look::Article(article) = &preview.look {
+            return article.update(cx, |article, cx| article.set_text(&text, cx));
+        }
+        let article = cx.new(|cx| Article::new(&self.session, &self.path, &text, window, cx));
+        self._links = Some(cx.subscribe(&article, |_, _, LinkEvent(path), cx| {
+            cx.emit(DocumentEvent::Open(path.clone()));
+        }));
+        preview.look = Look::Article(article);
+    }
+
+    fn show_drawing(
+        &mut self,
+        drawn: std::result::Result<Picture, PreviewError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let had_focus = self.focus.contains_focused(window, cx);
+        if let Content::Text {
+            preview: Some(preview), ..
+        } = &mut self.content
+        {
+            preview.look = match drawn {
+                Ok(picture) => Look::Drawing(cx.new(|cx| PagesView::picture(picture, cx))),
+                Err(error) => Look::Failed(error),
+            };
+        }
+        self.settle(had_focus, window, cx);
+    }
+
+    /// The picture or PDF on the screen.
+    fn pages(&self) -> Option<&Entity<PagesView>> {
+        match &self.content {
+            Content::Pages(pages) => Some(pages),
+            Content::Text {
+                preview:
+                    Some(Preview {
+                        is_shown: true,
+                        look: Look::Drawing(pages),
+                    }),
+                ..
+            } => Some(pages),
+            _ => None,
+        }
     }
 
     /// Saves unless the file changed on the server, which is asked about first.
@@ -311,7 +468,16 @@ impl DocumentPanel {
 impl Focusable for DocumentPanel {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
         match &self.content {
+            Content::Text {
+                preview: Some(Preview { is_shown: true, look }),
+                ..
+            } => match look {
+                Look::Article(article) => article.focus_handle(cx),
+                Look::Drawing(pages) => pages.focus_handle(cx),
+                Look::Pending | Look::Failed(_) => self.focus.clone(),
+            },
             Content::Text { editor, .. } => editor.read(cx).focus_handle(cx),
+            Content::Pages(pages) => pages.focus_handle(cx),
             _ => self.focus.clone(),
         }
     }
@@ -328,8 +494,9 @@ impl PanelFace for DocumentPanel {
         self.path.name().to_owned().into()
     }
 
-    fn mark(&self, _: &App) -> Option<Icon> {
-        Some(Icon::Code)
+    fn mark(&self, cx: &App) -> Option<Icon> {
+        let pages = self.pages().map(|pages| pages.read(cx).mark());
+        Some(pages.unwrap_or(Icon::Code))
     }
 
     fn is_dirty(&self, _: &App) -> bool {
@@ -355,7 +522,7 @@ impl Render for DocumentPanel {
                 .p(px(18.))
                 .child(note("Opening").color(cx.colors().text_3))
                 .into_any_element(),
-            Content::Refused(reason) => EmptyState::new(Icon::File, "This file can't be edited here")
+            Content::Refused(reason) => EmptyState::new(Icon::File, "This file can't be shown here")
                 .text(reason.clone())
                 .action(
                     Button::new("reload", "Try again")
@@ -363,18 +530,23 @@ impl Render for DocumentPanel {
                         .on_click(cx.listener(|panel, _, window, cx| panel.load(window, cx))),
                 )
                 .into_any_element(),
-            Content::Text { editor, .. } => div()
-                .flex()
-                .flex_col()
-                .size_full()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_h_0()
-                        .child(CodeEditor::new(editor, self.path.name().to_owned())),
-                )
-                .child(self.footer(cx))
-                .into_any_element(),
+            Content::Text { editor, preview, .. } => {
+                let shown = preview.as_ref().filter(|preview| preview.is_shown);
+                let view = match shown.map(|preview| &preview.look) {
+                    None => CodeEditor::new(editor, self.path.name().to_owned()).into_any_element(),
+                    Some(Look::Pending) => div().into_any_element(),
+                    Some(Look::Article(article)) => article.clone().into_any_element(),
+                    Some(Look::Drawing(pages)) => pages.clone().into_any_element(),
+                    Some(Look::Failed(error)) => EmptyState::new(Icon::Image, "This drawing has no preview")
+                        .text(error.to_string())
+                        .into_any_element(),
+                };
+                framed(view, self.footer(cx).into_any_element())
+            }
+            Content::Pages(pages) => {
+                let view = pages.clone().into_any_element();
+                framed(view, self.pages_footer(cx).into_any_element())
+            }
         };
         div()
             .size_full()
@@ -384,18 +556,96 @@ impl Render for DocumentPanel {
     }
 }
 
+fn framed(view: AnyElement, footer: AnyElement) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .size_full()
+        .child(div().flex_1().min_h_0().child(view))
+        .child(footer)
+        .into_any_element()
+}
+
+fn footer_line(cx: &App) -> gpui_kit::Div {
+    line()
+        .flex_none()
+        .h(px(30.))
+        .px(px(12.))
+        .gap(px(12.))
+        .overflow_hidden()
+        .line_above(cx)
+}
+
 impl DocumentPanel {
+    fn pages_footer(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let quiet = |text: String| code_small(text).color(cx.colors().text_3);
+        let description = self.pages().map(|pages| pages.read(cx).description());
+        let text = format!("{} · {}", description.unwrap_or_default(), self.path);
+        footer_line(cx)
+            .child(div().flex_1().min_w_0().child(quiet(text).truncate()))
+            .children(self.zoom_controls(cx))
+    }
+
+    fn zoom_controls(&self, cx: &App) -> Option<impl IntoElement + use<>> {
+        let pages = self.pages()?;
+        let (percent, fits) = (pages.read(cx).percent(), pages.read(cx).fits());
+        let on = |run: fn(&mut PagesView, &mut Context<PagesView>)| {
+            let pages = pages.clone();
+            move |_: &gpui_kit::ClickEvent, _: &mut Window, cx: &mut App| pages.update(cx, run)
+        };
+        let shown = code_small(format!("{percent}%")).color(cx.colors().text_2);
+        Some(
+            line()
+                .flex_none()
+                .gap(px(4.))
+                .child(
+                    IconButton::new("zoom-out", Icon::Minus, "Zoom out")
+                        .small()
+                        .on_click(on(PagesView::zoom_out)),
+                )
+                .child(div().w(px(40.)).text_center().child(shown))
+                .child(
+                    IconButton::new("zoom-in", Icon::Plus, "Zoom in")
+                        .small()
+                        .on_click(on(PagesView::zoom_in)),
+                )
+                .child(
+                    IconButton::new("zoom-fit", Icon::Zoom, "Fit to the panel")
+                        .small()
+                        .selected(fits)
+                        .on_click(on(PagesView::fit)),
+                )
+                .child(
+                    IconButton::new("zoom-natural", Icon::Image, "Actual size")
+                        .small()
+                        .selected(!fits && percent == 100)
+                        .on_click(on(PagesView::natural_size)),
+                ),
+        )
+    }
+
     fn footer(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let colors = cx.colors();
         let Content::Text {
             editor,
             encoding,
             is_dirty,
+            preview,
             ..
         } = &self.content
         else {
             return line();
         };
+        let shows_preview = preview.as_ref().is_some_and(|preview| preview.is_shown);
+        let switch = preview.is_some().then(|| {
+            let (mark, label) = match shows_preview {
+                true => (Icon::Code, "Edit the source"),
+                false => (Icon::Preview, "Show the preview"),
+            };
+            IconButton::new("toggle-preview", mark, label)
+                .small()
+                .on_click(cx.listener(|panel, _, window, cx| panel.toggle_preview(window, cx)))
+        });
         let position = editor.read(cx).cursor_position();
         let (status, ink) = match (self.saving.is_some(), is_dirty) {
             (true, _) => ("Saving", colors.warn),
@@ -407,13 +657,7 @@ impl DocumentPanel {
         let save = Button::new("save-file", "Save")
             .ghost()
             .on_click(cx.listener(|panel, _, window, cx| panel.save(window, cx)));
-        line()
-            .flex_none()
-            .h(px(28.))
-            .px(px(12.))
-            .gap(px(12.))
-            .overflow_hidden()
-            .line_above(cx)
+        footer_line(cx)
             .child(StatusDot::new(ink))
             .child(
                 div()
@@ -425,11 +669,15 @@ impl DocumentPanel {
             .child(quiet(language_of(self.path.name()).to_owned()))
             .child(quiet(text_encoding.to_owned()))
             .child(quiet(encoding.line_ending.name().to_owned()))
-            .child(quiet(format!(
-                "Ln {}, Col {}",
-                position.line + 1,
-                position.character + 1
-            )))
+            .when(!shows_preview, |footer| {
+                footer.child(quiet(format!(
+                    "Ln {}, Col {}",
+                    position.line + 1,
+                    position.character + 1
+                )))
+            })
+            .children(self.zoom_controls(cx))
+            .children(switch)
     }
 }
 
@@ -480,7 +728,9 @@ impl Render for EditorPlace {
             .size_full()
             .bg(cx.colors().surface_0)
             .track_focus(&self.focus)
-            .child(EmptyState::new(Icon::Code, "No file is open").text("Double-click a text file to edit it here."))
+            .child(
+                EmptyState::new(Icon::Code, "No file is open").text("Double-click a file to edit or preview it here."),
+            )
     }
 }
 

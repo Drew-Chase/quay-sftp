@@ -34,6 +34,8 @@ pub struct Upload(pub Vec<PathBuf>);
 pub struct LocalPanel {
     session: Entity<Session>,
     folder: PathBuf,
+    back: Vec<PathBuf>,
+    forward: Vec<PathBuf>,
     listing: Listing,
     problem: Option<String>,
     list: ListState,
@@ -72,6 +74,8 @@ impl LocalPanel {
         let mut panel = Self {
             session,
             folder,
+            back: Vec::new(),
+            forward: Vec::new(),
             listing: Listing::new(shows_hidden),
             problem: None,
             list: ListState::new(cx.focus_handle()),
@@ -84,6 +88,28 @@ impl LocalPanel {
     }
 
     pub fn go(&mut self, folder: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        if folder != self.folder {
+            self.back.push(self.folder.clone());
+            self.forward.clear();
+        }
+        self.arrive(folder, window, cx);
+    }
+
+    fn go_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(folder) = self.back.pop() {
+            self.forward.push(self.folder.clone());
+            self.arrive(folder, window, cx);
+        }
+    }
+
+    fn go_forward(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(folder) = self.forward.pop() {
+            self.back.push(self.folder.clone());
+            self.arrive(folder, window, cx);
+        }
+    }
+
+    fn arrive(&mut self, folder: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.folder = folder;
         let text = self.folder.display().to_string();
         self.address
@@ -310,6 +336,22 @@ impl Render for LocalPanel {
             .on_action(cx.listener(|panel, _: &Rename, window, cx| panel.rename(window, cx)))
             .on_action(cx.listener(|panel, _: &NewFolder, window, cx| panel.new_folder(window, cx)))
             .on_action(cx.listener(|panel, _: &GoUp, window, cx| panel.go_up(window, cx)))
+            .on_action(cx.listener(|panel, _: &GoBack, window, cx| panel.go_back(window, cx)))
+            .on_action(cx.listener(|panel, _: &GoForward, window, cx| panel.go_forward(window, cx)))
+            .on_mouse_down(
+                BACK_BUTTON,
+                cx.listener(|panel, _, window, cx| {
+                    cx.stop_propagation();
+                    panel.go_back(window, cx);
+                }),
+            )
+            .on_mouse_down(
+                FORWARD_BUTTON,
+                cx.listener(|panel, _, window, cx| {
+                    cx.stop_propagation();
+                    panel.go_forward(window, cx);
+                }),
+            )
             .on_action(cx.listener(|panel, _: &Refresh, _, cx| panel.load(true, cx)))
             // Local files are only removed in the system's own file manager, which has a trash.
             .on_action(cx.listener(|_, _: &Delete, _, cx| {

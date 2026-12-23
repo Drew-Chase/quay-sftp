@@ -130,3 +130,25 @@ fn what_is_inside_a_selected_folder_is_not_selected_twice() {
     assert_eq!(top.len(), 4);
     assert!(top.iter().all(|row| row.parent().is_empty()));
 }
+
+#[test]
+fn typing_finds_a_name() {
+    let mut listing = sample();
+    listing.pick_beginning("b");
+    assert_eq!(selected(&listing), ["B2.txt"]);
+    listing.pick_beginning("b1");
+    assert_eq!(selected(&listing), ["b10.txt"]);
+    listing.pick_beginning("b");
+    assert_eq!(selected(&listing), ["B2.txt"], "the search goes around");
+    listing.pick_beginning("nothing");
+    assert_eq!(selected(&listing), ["B2.txt"]);
+}
+
+#[test]
+fn the_cursor_moves_without_the_selection() {
+    let mut listing = sample();
+    listing.move_cursor(1, false);
+    listing.step_cursor(2);
+    assert_eq!(listing.cursor(), Some(2));
+    assert_eq!(selected(&listing), ["src"]);
+}

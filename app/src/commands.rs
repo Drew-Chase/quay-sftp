@@ -1,6 +1,6 @@
 use gpui_kit::{
-    Action, App, KeyBinding, KeyBindingContextPredicate, Keystroke, NoAction, OperatingSystem, actions,
-    component::kbd::Kbd,
+    Action, App, KeyBinding, KeyBindingContextPredicate, Keystroke, MouseButton, NavigationDirection, NoAction,
+    OperatingSystem, actions, component::kbd::Kbd,
 };
 use quay_ui::prelude::Icon;
 
@@ -37,15 +37,24 @@ actions!(
         CloseTab,
         NewTerminal,
         SaveFile,
+        TogglePreview,
         TogglePlaces,
         ToggleLocalFiles,
         ToggleTransfers,
         ToggleTerminal,
         ResetLayout,
+        NextPanel,
+        PreviousPanel,
+        NextPanelTab,
+        PreviousPanelTab,
         CopySelection,
         PasteText,
     ]
 );
+
+/// The side buttons of a mouse, which go through the visited folders.
+pub const BACK_BUTTON: MouseButton = MouseButton::Navigate(NavigationDirection::Back);
+pub const FORWARD_BUTTON: MouseButton = MouseButton::Navigate(NavigationDirection::Forward);
 
 /// The key contexts of the panels that have keys of their own.
 pub const FILES: &str = "Files";
@@ -162,6 +171,13 @@ pub fn all() -> Vec<Command> {
         Command::new(Workspace, "Close tab", Icon::Close, "mod-w", CloseTab),
         Command::new(Workspace, "New terminal", Icon::Terminal, "ctrl-shift-`", NewTerminal),
         Command::new(Workspace, "Save file", Icon::Save, "mod-s", SaveFile),
+        Command::new(
+            Workspace,
+            "Show the preview or the source",
+            Icon::Preview,
+            "mod-shift-v",
+            TogglePreview,
+        ),
         Command::new(Workspace, "Show or hide places", Icon::Panels, "mod-b", TogglePlaces),
         Command::new(
             Workspace,
@@ -183,6 +199,16 @@ pub fn all() -> Vec<Command> {
             Icon::Terminal,
             "ctrl-`",
             ToggleTerminal,
+        ),
+        Command::new(Workspace, "Next panel", Icon::Panels, "f6", NextPanel),
+        Command::new(Workspace, "Previous panel", Icon::Panels, "shift-f6", PreviousPanel),
+        Command::new(Workspace, "Next tab", Icon::Panels, "ctrl-tab", NextPanelTab),
+        Command::new(
+            Workspace,
+            "Previous tab",
+            Icon::Panels,
+            "ctrl-shift-tab",
+            PreviousPanelTab,
         ),
         Command::new(Workspace, "Reset panel layout", Icon::Panels, None, ResetLayout),
         Command::new(Workspace, "Disconnect", Icon::LogOut, None, Disconnect),

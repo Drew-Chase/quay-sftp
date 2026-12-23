@@ -90,7 +90,7 @@ fn resolve(typed: &str, current: &RemotePath, home: &RemotePath) -> RemotePath {
 }
 
 impl Render for AddressBar {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = cx.colors();
         if self.is_editing {
             let field = TextField::new(&self.input)
@@ -130,6 +130,8 @@ impl Render for AddressBar {
                 .child(
                     div()
                         .id(("part", index))
+                        .aria_label(path.as_str().to_owned())
+                        .keyboard_stop(("part", index), window, cx)
                         .min_w_0()
                         .px(px(2.))
                         .rounded(px(4.))
@@ -142,9 +144,12 @@ impl Render for AddressBar {
                         .child(text),
                 )
         });
+        let parts = parts.collect::<Vec<_>>();
         let keys = commands::shortcut_text(&OpenPalette).unwrap_or_default();
         div()
             .id("address")
+            .aria_label("Go to folder")
+            .keyboard_stop("address", window, cx)
             .flex()
             .items_center()
             .w_full()
