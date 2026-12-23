@@ -36,6 +36,7 @@ icons! {
     ChevronLeft => ChevronLeft,
     ChevronRight => ChevronRight,
     Close => X,
+    CloseWindow => WindowClose,
     Code => Code,
     Copy => Copy,
     Device => HardDrive,

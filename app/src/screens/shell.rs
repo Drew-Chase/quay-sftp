@@ -319,15 +319,17 @@ impl Focusable for Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let screen = div().flex_1().min_w_0().min_h_0();
-        let screen = match &self.workspace {
-            Some(workspace) => screen.child(workspace.clone()),
-            None => screen.child(self.start.clone()),
+        let space = div().flex_1().min_w_0().min_h_0();
+        // The start screen reaches to the top of the window, behind the title bar.
+        let (behind, below) = match &self.workspace {
+            Some(workspace) => (None, space.child(workspace.clone())),
+            None => (Some(div().absolute().inset_0().child(self.start.clone())), space),
         };
         let root = frame::root(cx).track_focus(&self.focus);
         self.with_commands(root, cx)
+            .children(behind)
             .child(self.title_bar(window, cx))
-            .child(screen)
+            .child(below)
             .child(overlay::layer(cx))
             .child(toast::layer(cx))
     }

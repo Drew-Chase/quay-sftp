@@ -2,10 +2,7 @@ use gpui_kit::{
     Context, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Styled, Window,
     WindowControlArea, div, prelude::FluentBuilder, px,
 };
-use quay_ui::{
-    frame::{self, WindowButtons},
-    prelude::*,
-};
+use quay_ui::frame::{self, WindowButtons};
 
 use super::Shell;
 use crate::commands::Quit;
@@ -28,14 +25,18 @@ impl Shell {
         let is_connected = content.is_some();
         // The controls fill the bar while connected, so handles at both ends move the window.
         let handle = |cx: &mut Context<Self>| moves_window(div().flex_none().w(px(14.)).h_full(), cx);
-        let name = line().h_full().child(strong("Quay"));
-        frame::title_bar(cx)
-            .gap(px(0.))
+        let bar = match is_connected {
+            true => frame::title_bar(cx),
+            false => frame::floating_title_bar(concat!("QUAY · v", env!("CARGO_PKG_VERSION")), cx),
+        };
+        bar.gap(px(0.))
             .when(self.window_frame.has_traffic_lights(window), |bar| {
                 bar.pl(px(TRAFFIC_LIGHTS_WIDTH))
             })
             .child(handle(cx))
-            .when(!is_connected, |bar| bar.child(moves_window(name.flex_1(), cx)))
+            .when(!is_connected, |bar| {
+                bar.child(moves_window(div().flex_1().h_full(), cx))
+            })
             .children(content)
             .child(handle(cx).when(is_connected, |handle| handle.w(px(40.))))
             .children(buttons)

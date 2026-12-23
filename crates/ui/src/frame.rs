@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce, Styled, Window,
+    App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
     WindowControlArea, div, px, rgb,
 };
 
@@ -12,6 +12,7 @@ use crate::{
     icon::{Icon, icon},
     layout::line,
     style::QuayStyled,
+    text::code_small,
     theme::ThemeContext,
 };
 
@@ -37,6 +38,18 @@ pub fn title_bar(cx: &App) -> Div {
         .h(px(TITLE_BAR_HEIGHT))
         .bg(cx.colors().surface_0)
         .line_below(cx)
+}
+
+/// A title bar that lets the screen behind it show through.
+pub fn floating_title_bar(name: impl Into<SharedString>, cx: &App) -> Div {
+    let name = div()
+        .absolute()
+        .inset_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(code_small(name).color(cx.colors().text_3));
+    line().relative().flex_none().h(px(TITLE_BAR_HEIGHT)).child(name)
 }
 
 pub fn status_bar(cx: &App) -> Div {
@@ -94,7 +107,7 @@ impl RenderOnce for WindowButtons {
             let zoom: Handler<ClickEvent> = Rc::new(|_, window, _| window.zoom_window());
             window_button("maximize", label, glyph, zoom, window, cx).window_control_area(WindowControlArea::Max)
         });
-        let close = window_button("close-window", "Close", Icon::Close, self.on_close, window, cx)
+        let close = window_button("close-window", "Close", Icon::CloseWindow, self.on_close, window, cx)
             .hover(|button| button.bg(rgb(0xe81123)).text_color(gpui_kit::white()))
             .window_control_area(WindowControlArea::Close);
         div()
