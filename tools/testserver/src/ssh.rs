@@ -243,10 +243,10 @@ impl russh::server::Handler for Visitor {
         let Some(shell) = self.shells.get(&channel) else {
             return session.channel_failure(channel);
         };
-        session.channel_success(channel)?;
+        // Real servers also send other messages before they confirm the shell, so clients must cope with that.
         let greeting = shell.lock().unwrap_or_else(PoisonError::into_inner).greeting();
         session.data(channel, greeting)?;
-        Ok(())
+        session.channel_success(channel)
     }
 
     async fn data(&mut self, channel: ChannelId, data: &[u8], session: &mut Session) -> Result<(), Self::Error> {

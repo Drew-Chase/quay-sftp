@@ -128,5 +128,10 @@ async fn the_shell_runs_and_ends() {
         }
     };
     assert_eq!(code, Some(0));
-    assert!(String::from_utf8_lossy(&output).contains("100 columns, 30 rows"));
+    let output = String::from_utf8_lossy(&output);
+    assert!(
+        output.starts_with("Welcome"),
+        "text from before the shell was confirmed is kept"
+    );
+    assert!(output.contains("100 columns, 30 rows"));
 }
