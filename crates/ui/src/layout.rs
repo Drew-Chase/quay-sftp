@@ -22,6 +22,11 @@ pub fn divider(cx: &App) -> Div {
     div().flex_none().h(px(1.)).w_full().bg(cx.colors().line)
 }
 
+/// A short upright line between groups of buttons.
+pub fn separator(cx: &App) -> Div {
+    div().flex_none().w(px(1.)).h(px(20.)).bg(cx.colors().line)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tone {
     Info,

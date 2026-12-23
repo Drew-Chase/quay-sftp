@@ -1,17 +1,19 @@
 use std::rc::Rc;
 
-use gpui_kit::{App, Window, base::dock::PanelId};
+use gpui_kit::{App, SharedString, Window, base::dock::PanelId};
 
 use crate::menu::Menu;
 
 pub type HidePanel = Rc<dyn Fn(&mut Window, &mut App)>;
 
 type FindHide = Rc<dyn Fn(PanelId, &App) -> Option<HidePanel>>;
+type FindAdd = Rc<dyn Fn(PanelId, &App) -> Option<(SharedString, HidePanel)>>;
 type BuildMenu = Rc<dyn Fn(&App) -> Menu>;
 
 #[derive(Clone, Default)]
 pub struct TabMenus {
     hide: Option<FindHide>,
+    add: Option<FindAdd>,
     more: Option<BuildMenu>,
 }
 
@@ -25,6 +27,12 @@ impl TabMenus {
         self
     }
 
+    /// A button after the tabs that opens another panel like the given one, with its label.
+    pub fn add_button(mut self, find: impl Fn(PanelId, &App) -> Option<(SharedString, HidePanel)> + 'static) -> Self {
+        self.add = Some(Rc::new(find));
+        self
+    }
+
     pub fn more(mut self, build: impl Fn(&App) -> Menu + 'static) -> Self {
         self.more = Some(Rc::new(build));
         self
@@ -32,6 +40,10 @@ impl TabMenus {
 
     pub(super) fn hide_of(&self, panel: PanelId, cx: &App) -> Option<HidePanel> {
         self.hide.as_ref().and_then(|find| find(panel, cx))
+    }
+
+    pub(super) fn add_beside(&self, panel: PanelId, cx: &App) -> Option<(SharedString, HidePanel)> {
+        self.add.as_ref().and_then(|find| find(panel, cx))
     }
 
     pub(super) fn more_items(&self, cx: &App) -> Menu {

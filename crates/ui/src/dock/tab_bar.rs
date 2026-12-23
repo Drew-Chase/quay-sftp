@@ -58,6 +58,21 @@ pub(super) fn tab_bar(
     let tabs = (0..group.panels().len())
         .map(|index| tab_with_menu(&group, area, menus, &choices, index, window, cx))
         .collect::<Vec<_>>();
+    let add = group
+        .active_panel()
+        .and_then(|panel| menus.add_beside(panel.panel_id(cx), cx));
+    let add = add.map(|(label, add)| {
+        let button = IconButton::new("add-tab", Icon::Plus, label)
+            .small()
+            .on_click(move |_, window, cx| add(window, cx));
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .h_full()
+            .px(px(4.))
+            .child(button)
+    });
     let colors = cx.colors();
     div()
         .id("tab-bar")
@@ -80,6 +95,7 @@ pub(super) fn tab_bar(
                 .overflow_x_scroll()
                 .track_scroll(&scroll)
                 .children(tabs)
+                .children(add)
                 .child(space_after_tabs(&group, cx)),
         )
         .child(div().flex_none().child(panel_menu(&group, area, menus, cx)))
