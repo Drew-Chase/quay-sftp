@@ -9,6 +9,13 @@ use crate::meter::Meter;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct TransferId(pub(crate) u64);
 
+impl TransferId {
+    /// A number that no other transfer of the same queue has.
+    pub fn number(self) -> u64 {
+        self.0
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Direction {
     Download,

@@ -1,4 +1,4 @@
-use quay_core::{EntryKind, Error, RemoteFs, RemotePath};
+use quay_core::{EntryKind, Error, RemoteFs, RemotePath, remove_all};
 
 fn at(path: &str) -> RemotePath {
     RemotePath::new(path)
@@ -20,6 +20,7 @@ pub async fn check_remote_fs(fs: &dyn RemoteFs) {
     refuses_what_it_should(fs).await;
     copies_files(fs).await;
     changes_names(fs).await;
+    removes_full_folders(fs).await;
     fs.check().await.unwrap();
 }
 
@@ -85,4 +86,16 @@ async fn changes_names(fs: &dyn RemoteFs) {
     fs.remove_file(&two).await.unwrap();
     let left = fs.list(&at("/srv")).await.unwrap();
     assert_eq!(left.len(), 1, "no backup is left behind: {left:?}");
+}
+
+async fn removes_full_folders(fs: &dyn RemoteFs) {
+    for folder in ["/srv/old", "/srv/old/a", "/srv/old/a/b"] {
+        fs.create_folder(&at(folder)).await.unwrap();
+    }
+    fs.create_file(&at("/srv/old/a/b/file")).await.unwrap();
+    fs.create_file(&at("/srv/old/file")).await.unwrap();
+    let old = fs.entry(&at("/srv/old")).await.unwrap();
+    remove_all(fs, &at("/srv"), &old).await.unwrap();
+    assert!(matches!(fs.entry(&at("/srv/old")).await, Err(Error::NotFound(_))));
+    assert!(fs.entry(&at("/srv/api")).await.is_ok(), "the neighbors stay");
 }

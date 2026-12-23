@@ -64,6 +64,11 @@ async fn with_key(
         .map_err(errors::ssh)
 }
 
+/// Whether a private key file is locked with a passphrase.
+pub fn key_needs_passphrase(file: &Path) -> bool {
+    matches!(load_secret_key(file, None), Err(russh::keys::Error::KeyIsEncrypted))
+}
+
 async fn with_agent(ssh: &mut Handle<Client>, user: &str) -> Result<AuthResult> {
     let failed = |error: russh::keys::Error| Error::Key(format!("the SSH agent did not answer ({error})"));
     let mut agent = connect_agent().await.map_err(failed)?;

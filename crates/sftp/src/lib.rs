@@ -10,3 +10,4 @@ mod sign_in;
 
 pub use connection::SftpConnection;
 pub use shell::{Shell, ShellEvent, ShellInput};
+pub use sign_in::key_needs_passphrase;
