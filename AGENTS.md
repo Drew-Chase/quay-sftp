@@ -132,8 +132,8 @@ When reasoning about a change or answering a question about impact, work through
   - `just test`, or `just test <package>` for one crate
   - `just dev` to run the app, `just package` to build this system's installers
 - Prefer `just` recipes over ad-hoc commands, and keep the `justfile` up to date.
-  `just ci` runs everything CI checks.
-- Run `just licenses` and commit the result after every dependency change, or CI fails.
+  `just ci` runs everything CI checks. CI runs only for releases, so run it before tagging.
+- Run `just licenses` and commit the result after every dependency change, or the release fails.
 - Tests must not touch real user directories, the real keychain or real servers.
   `QUAY_DATA_DIR` moves the app data and `QUAY_SECRETS=session` avoids the keychain.
 - Never commit secrets, private keys, or credentials

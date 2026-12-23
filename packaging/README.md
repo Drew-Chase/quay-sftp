@@ -9,8 +9,8 @@ the `libxkbcommon-x11` it bundles.
 
 `just licenses` writes `licenses/THIRD-PARTY-LICENSES.txt` with `cargo-about` 0.9.3
 (`cargo install cargo-about --version 0.9.3 --locked`), for all six platforms at once. It then adds notices that
-`cargo-about` skips, such as the ones for borrowed code and icons. CI fails when the file is out of date, so run it after
-every dependency change, Dependabot's included. A license that isn't in `licenses/about.toml` also fails.
+`cargo-about` skips, such as the ones for borrowed code and icons. The release fails when the file is out of date, so
+run it after every dependency change, Dependabot's included. A license that isn't in `licenses/about.toml` also fails.
 
 ## installer.sh
 
@@ -37,6 +37,9 @@ option have to stay as they are. `crates/update/README.md` says how each package
 Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which publishes a GitHub release with an empty changelog
 and every package plus `SHA256SUMS.txt`. A version with a hyphen becomes a prerelease. Running the workflow by hand
 uploads the packages to the run and creates no release. `just publish <version>` makes the tag.
+
+The release also runs the checks in `.github/workflows/ci.yml`, and nothing is published when one fails. They don't run
+on ordinary commits or pull requests, so run `just ci` before tagging, or start the CI workflow by hand.
 
 ## Choices
 

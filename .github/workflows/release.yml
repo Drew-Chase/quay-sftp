@@ -31,6 +31,11 @@ jobs:
       - if: github.ref_type != 'tag'
         run: just release-version
 
+  checks:
+    name: Checks
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
   windows:
     name: Windows ${{ matrix.arch }}
     needs: version
@@ -194,7 +199,7 @@ jobs:
   release:
     name: Publish the release
     if: github.ref_type == 'tag'
-    needs: [version, windows, macos, linux]
+    needs: [version, checks, windows, macos, linux]
     runs-on: ubuntu-22.04
     permissions:
       contents: write
