@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Hsla, InteractiveElement, IntoElement, ParentElement, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement, Styled, TestSupportExt, Window, div, linear_color_stop, linear_gradient,
-    prelude::FluentBuilder, px, transparent_black,
+    SharedString, StatefulInteractiveElement, Styled, TestSupportExt, Window, div, prelude::FluentBuilder, px,
+    transparent_black,
 };
 
 use crate::{
@@ -138,11 +138,6 @@ impl RenderOnce for Button {
         };
         let shows_label = !self.icon_only || self.icon.is_none();
         let hint = self.tooltip.or_else(|| (!shows_label).then(|| self.label.clone()));
-        let gradient = linear_gradient(
-            135.,
-            linear_color_stop(colors.accent, 0.),
-            linear_color_stop(colors.violet, 1.),
-        );
         div()
             .id(self.id)
             .role(Role::Button)
@@ -160,7 +155,7 @@ impl RenderOnce for Button {
             .border_color(border)
             .text_color(ink)
             .map(|button| match self.kind {
-                Kind::Primary => button.bg(gradient),
+                Kind::Primary => button.bg(colors.accent),
                 Kind::Ghost if !hovered && !self.selected => button,
                 _ if self.selected => button.bg(colors.accent_soft),
                 _ if hovered => button.bg(colors.surface_2),
