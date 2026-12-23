@@ -1,12 +1,11 @@
 mod connections;
 mod form;
-
-use std::sync::{Arc, LazyLock};
+mod logo;
 
 use gpui_kit::{
     AnyElement, App, AppContext, Bounds, BoxShadow, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, Hsla,
-    Image, ImageFormat, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Styled, Subscription, Window,
-    canvas, div, fill, img, linear_color_stop, linear_gradient, point, prelude::FluentBuilder, px, relative, size,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Styled, Subscription, Window, canvas, div, fill,
+    linear_color_stop, linear_gradient, point, prelude::FluentBuilder, px, relative, size,
 };
 use quay_core::{Profile, Secret};
 use quay_ui::{frame, prelude::*, scroll};
@@ -14,6 +13,7 @@ use quay_ui::{frame, prelude::*, scroll};
 use crate::state::AppState;
 use connections::Connections;
 use form::ConnectionForm;
+use logo::Logo;
 
 const GRID: f32 = 56.;
 const TWO_COLUMNS: f32 = 900.;
@@ -31,6 +31,7 @@ pub enum StartEvent {
 pub struct StartScreen {
     form: Entity<ConnectionForm>,
     connections: Entity<Connections>,
+    logo: Entity<Logo>,
     focus: FocusHandle,
     _events: [Subscription; 2],
 }
@@ -56,6 +57,7 @@ impl StartScreen {
         Self {
             form,
             connections,
+            logo: cx.new(|_| Logo::new()),
             focus: cx.focus_handle(),
             _events: events,
         }
@@ -97,7 +99,9 @@ impl Render for StartScreen {
             .pt(px(20.))
             .pb(px(28.))
             .min_h_full()
-            .when(is_wide, |left| left.child(brand(is_tall, cx)).child(div().flex_1()))
+            .when(is_wide, |left| {
+                left.child(brand(&self.logo, is_tall, cx)).child(div().flex_1())
+            })
             .child(self.form.clone());
         let left = scroll::vertical("start-left").size_full().child(left);
         let right = div()
@@ -125,22 +129,7 @@ impl Render for StartScreen {
     }
 }
 
-/// The app icon in its own light.
-fn mark(cx: &App) -> Div {
-    static DRAWING: LazyLock<Arc<Image>> = LazyLock::new(|| {
-        let drawing = include_bytes!("../../../.design/assets/logo/app-icon.svg");
-        Arc::new(Image::from_bytes(ImageFormat::Svg, drawing.to_vec()))
-    });
-    let light = glow(cx.colors().accent.opacity(0.5), 34.);
-    div()
-        .relative()
-        .flex_none()
-        .size(px(64.))
-        .child(light.left(px(14.)).top(px(18.)).size(px(36.)))
-        .child(img(DRAWING.clone()).absolute().size_full())
-}
-
-fn brand(is_tall: bool, cx: &App) -> Div {
+fn brand(logo: &Entity<Logo>, is_tall: bool, cx: &App) -> Div {
     let colors = cx.colors();
     let name = line()
         .items_end()
@@ -151,14 +140,14 @@ fn brand(is_tall: bool, cx: &App) -> Div {
         .gap(px(10.))
         .max_w(px(460.))
         .child(match is_tall {
-            true => column().gap(px(14.)).child(mark(cx)).child(name),
-            false => line().gap(px(14.)).child(mark(cx)).child(name),
+            true => column().gap(px(14.)).child(logo.clone()).child(name),
+            false => line().gap(px(14.)).child(logo.clone()).child(name),
         })
         .child(
             body("Browse, edit and move files on your servers over SFTP, FTP and FTPS, with a shell and a code editor beside them.")
                 .wrap()
                 .size(13.5)
-                .color(colors.text_2),
+                .color(colors.text_1.opacity(0.85)),
         )
 }
 
@@ -173,13 +162,13 @@ fn backdrop(cx: &App) -> impl IntoElement + use<> {
     let (accent, violet) = (cx.colors().accent, cx.colors().violet);
     let across_ink = linear_gradient(
         90.,
-        linear_color_stop(accent.opacity(0.20), 0.),
-        linear_color_stop(violet.opacity(0.10), 1.),
+        linear_color_stop(accent.opacity(0.13), 0.),
+        linear_color_stop(violet.opacity(0.09), 1.),
     );
     let down_ink = linear_gradient(
         180.,
         linear_color_stop(accent.opacity(0.07), 0.),
-        linear_color_stop(accent.opacity(0.20), 1.),
+        linear_color_stop(accent.opacity(0.10), 1.),
     );
     let lines = canvas(
         |_, _, _| (),
@@ -198,23 +187,24 @@ fn backdrop(cx: &App) -> impl IntoElement + use<> {
             }
         },
     );
+    // The blue lights keep their size, or a large window would turn blue.
     div()
         .absolute()
         .inset_0()
         .overflow_hidden()
         .child(
-            glow(accent.opacity(0.85), 220.)
+            glow(accent.opacity(0.36), 220.)
                 .left(relative(0.02))
                 .bottom(px(-120.))
-                .w(relative(0.42))
+                .w(px(560.))
                 .h(px(260.)),
         )
         .child(
-            glow(accent.opacity(0.42), 200.)
+            glow(accent.opacity(0.32), 200.)
                 .left(relative(0.16))
                 .top(relative(0.30))
-                .w(relative(0.26))
-                .h(relative(0.30)),
+                .w(px(400.))
+                .h(px(280.)),
         )
         .child(
             glow(violet.opacity(0.75), 220.)

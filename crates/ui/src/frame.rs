@@ -48,7 +48,7 @@ pub fn floating_title_bar(name: impl Into<SharedString>, cx: &App) -> Div {
         .flex()
         .items_center()
         .justify_center()
-        .child(code_small(name).color(cx.colors().text_3));
+        .child(code_small(name).color(cx.colors().text_1.opacity(0.85)));
     line().relative().flex_none().h(px(TITLE_BAR_HEIGHT)).child(name)
 }
 

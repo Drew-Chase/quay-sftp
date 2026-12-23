@@ -43,7 +43,7 @@ impl RenderOnce for EmptyState {
             div()
                 .max_w(px(340.))
                 .text_center()
-                .child(body(text).wrap().color(colors.text_3))
+                .child(body(text).wrap().color(colors.text_2))
         });
         div()
             .flex()
@@ -53,8 +53,8 @@ impl RenderOnce for EmptyState {
             .justify_center()
             .gap(px(10.))
             .p(px(24.))
-            .child(icon(self.icon).size(26.).color(colors.text_4))
-            .child(strong(self.title).color(colors.text_2))
+            .child(icon(self.icon).size(26.).color(colors.text_3))
+            .child(strong(self.title).color(colors.text_1))
             .children(text)
             .children(self.action)
     }

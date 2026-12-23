@@ -134,7 +134,7 @@ impl Render for Connections {
             .justify_between()
             .pt(px(12.))
             .line_above(cx)
-            .child(code_small("SFTP · FTP · FTPS").color(colors.text_3))
+            .child(code_small("SFTP · FTP · FTPS").color(colors.text_2))
             .child(
                 Button::new("settings", "Settings")
                     .ghost()
@@ -171,7 +171,7 @@ impl Connections {
             .px(px(12.))
             .py(px(8.))
             .cursor_pointer()
-            .text_color(if is_active { colors.text_1 } else { colors.text_3 })
+            .text_color(if is_active { colors.text_1 } else { colors.text_2 })
             .hover(|tab| tab.text_color(colors.text_2))
             .on_click(cx.listener(move |connections, _, _, cx| {
                 connections.shown = shown;
@@ -183,7 +183,7 @@ impl Connections {
                     .px(px(5.))
                     .rounded(px(3.))
                     .bg(colors.surface_2)
-                    .child(code_small(count.to_string()).size(10.).color(colors.text_3)),
+                    .child(code_small(count.to_string()).size(10.).color(colors.text_2)),
             )
             .when(is_active, |tab| {
                 tab.child(
@@ -233,11 +233,11 @@ impl Connections {
                                 row.child(icon(Icon::Star).size(11.).color(colors.warn))
                             }),
                     )
-                    .child(code_small(profile.address()).truncate().color(colors.text_3)),
+                    .child(code_small(profile.address()).truncate().color(colors.text_2)),
             )
             .children(tag)
-            .child(code_small(used).color(colors.text_3))
-            .child(icon(Icon::ChevronRight).color(colors.text_4));
+            .child(code_small(used).color(colors.text_2))
+            .child(icon(Icon::ChevronRight).color(colors.text_3));
         ContextMenu::new(("connection-menu", index), move |_, _| menu(&this, &menu_profile))
             .flex()
             .w_full()
