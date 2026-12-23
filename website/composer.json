@@ -1,5 +1,6 @@
 {
     "name": "drew-chase/quay-website",
+    "description": "The PHP side of quayapp.com",
     "license": "MIT",
     "require": {
         "php": ">=8.2",
