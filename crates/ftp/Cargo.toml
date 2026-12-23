@@ -1,0 +1,21 @@
+[package]
+name = "quay_ftp"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+jiff.workspace = true
+quay_core.workspace = true
+aws-lc-rs = "1"
+rustls.workspace = true
+suppaftp = { version = "12", default-features = false, features = ["deprecated", "tokio-rustls-aws-lc-rs"] }
+tokio.workspace = true
+tokio-rustls = { version = "0.26", default-features = false }
+rustls-platform-verifier = "0.7"
+
+[dev-dependencies]
+tempfile.workspace = true
+testserver.workspace = true
