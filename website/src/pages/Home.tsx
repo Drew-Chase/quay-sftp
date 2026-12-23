@@ -5,6 +5,7 @@ import ButtonLink from "../components/ButtonLink.tsx";
 import Workspace from "../components/Workspace.tsx";
 import {REPOSITORY} from "../lib/links.ts";
 import {usePage} from "../lib/page.ts";
+import {HOME} from "../lib/pages.ts";
 import {useRelease, visitorSystem} from "../lib/release.ts";
 import {SYSTEM_NAMES} from "../lib/systems.ts";
 
@@ -29,7 +30,7 @@ const PROMISES: [string, string][] = [
 
 export default function Home()
 {
-    usePage("Quay: an SFTP and FTP browser with a shell and an editor");
+    usePage(HOME);
     return (
         <main>
             <Hero/>
@@ -63,8 +64,8 @@ function Buttons()
     return (
         <div className="flex flex-wrap items-center gap-3">
             {release.status === "none"
-                ? <ButtonLink to="/download"><LuDownload aria-hidden/> Try it early</ButtonLink>
-                : <ButtonLink to="/download"><LuDownload aria-hidden/> {label}</ButtonLink>}
+                ? <ButtonLink to="/download/"><LuDownload aria-hidden/> Try it early</ButtonLink>
+                : <ButtonLink to="/download/"><LuDownload aria-hidden/> {label}</ButtonLink>}
             <ButtonLink to={REPOSITORY} variant="outline"><LuGithub aria-hidden/> View the source</ButtonLink>
         </div>
     );

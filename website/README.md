@@ -27,3 +27,9 @@ The pictures in `public/shots` are of the real app, connected to `just testserve
 | `WEBSITE_FTP_FOLDER` | variable, optional | The site's folder, ending in `/`. The account's start folder unless set |
 
 Apache reads the uploaded `.htaccess`. For nginx, put `nginx.conf` into the site's settings by hand once.
+
+## Search and link previews
+
+`src/lib/pages.ts` lists the pages with their titles and descriptions. `seo.ts` turns that list into the tags for search
+engines, Facebook, X, Discord and others, one HTML file per page, and `sitemap.xml`. Add a new page there and in
+`src/main.tsx`. The picture for shared links is `public/og.jpg`, 1200 × 630.

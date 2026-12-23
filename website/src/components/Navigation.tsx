@@ -15,7 +15,7 @@ export default function Navigation()
                 </Link>
                 <Link to="/#keyboard" className={`${LINK} hidden sm:block`}>Keyboard</Link>
                 <Link to="/#security" className={`${LINK} hidden sm:block`}>Security</Link>
-                <Link to="/download" className={LINK}>Download</Link>
+                <Link to="/download/" className={LINK}>Download</Link>
                 <a href={REPOSITORY} className={`${LINK} flex items-center gap-2`}>
                     <LuGithub aria-hidden/> GitHub
                 </a>

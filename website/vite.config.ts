@@ -1,6 +1,7 @@
 import {defineConfig, type Plugin} from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import {seo} from "./seo.ts";
 
 // Inline scripts are refused, so code added to the page on its way to the visitor doesn't run.
 const POLICY = [
@@ -29,7 +30,7 @@ function contentPolicy(): Plugin
 }
 
 export default defineConfig({
-    plugins: [react(), tailwindcss(), contentPolicy()],
+    plugins: [react(), tailwindcss(), contentPolicy(), seo()],
     clearScreen: false,
     server: {
         port: 3000,

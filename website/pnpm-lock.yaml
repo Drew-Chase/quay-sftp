@@ -32,7 +32,10 @@ importers:
     devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.0.0
-        version: 4.3.0(vite@8.0.14(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0))
+        version: 4.3.0(vite@8.0.14(@types/node@26.6.12)(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0))
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       '@types/react':
         specifier: ^19.0.0
         version: 19.2.17
@@ -41,7 +44,7 @@ importers:
         version: 19.2.3(@types/react@19.2.17)
       '@vitejs/plugin-react':
         specifier: 6.4.0
-        version: 6.4.0(vite@8.0.14(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0))
+        version: 6.4.0(vite@8.0.14(@types/node@26.6.12)(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0))
       concurrently:
         specifier: ^9.2.1
         version: 9.2.1
@@ -53,7 +56,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: 8.0.14
-        version: 8.0.14(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0)
+        version: 8.0.14(@types/node@26.6.12)(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0)
 
 packages:
 
@@ -589,6 +592,9 @@ packages:
   '@types/cookie@0.6.0':
     resolution: {integrity: sha512-4Kh9a6B2bQciAhf7FSuMRRkUWecJgJu9nPnx3yzpsfXX/c50REIqpHY4C82bXP90qrLtXtkDxTZosYO3UpOwlA==}
 
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
+
   '@types/react-dom@19.2.3':
     resolution: {integrity: sha512-jp2L/eY6fn+KgVVQAOqYItbF0VY/YApe5Mz2F0aykSO8gx31bYCZyvSeYxCHKvzHG5eZjc+zyaS5BrBWya2+kQ==}
     peerDependencies:
@@ -992,6 +998,9 @@ packages:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
     hasBin: true
+
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
   use-sync-external-store@1.6.0:
     resolution: {integrity: sha512-Pp6GSwGP/NrPIrxVFAIkOQeyw8lFenOHijQWkUTrDvrF4ALqylP2C/KCkeS9dpUM3KvYRQhna5vt7IL95+ZQ9w==}
@@ -1544,12 +1553,12 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.0
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.0
 
-  '@tailwindcss/vite@4.3.0(vite@8.0.14(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0))':
+  '@tailwindcss/vite@4.3.0(vite@8.0.14(@types/node@26.6.12)(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0))':
     dependencies:
       '@tailwindcss/node': 4.3.0
       '@tailwindcss/oxide': 4.3.0
       tailwindcss: 4.3.0
-      vite: 8.0.14(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0)
+      vite: 8.0.14(@types/node@26.6.12)(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0)
 
   '@tybys/wasm-util@0.10.2':
     dependencies:
@@ -1557,6 +1566,10 @@ snapshots:
     optional: true
 
   '@types/cookie@0.6.0': {}
+
+  '@types/node@26.6.12':
+    dependencies:
+      undici-types: 8.9.0
 
   '@types/react-dom@19.2.3(@types/react@19.2.17)':
     dependencies:
@@ -1566,10 +1579,10 @@ snapshots:
     dependencies:
       csstype: 3.2.3
 
-  '@vitejs/plugin-react@6.4.0(vite@8.0.14(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0))':
+  '@vitejs/plugin-react@6.4.0(vite@8.0.14(@types/node@26.6.12)(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.0.14(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0)
+      vite: 8.0.14(@types/node@26.6.12)(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0)
 
   ansi-regex@5.0.1: {}
 
@@ -1925,11 +1938,13 @@ snapshots:
 
   typescript@6.0.3: {}
 
+  undici-types@8.9.0: {}
+
   use-sync-external-store@1.6.0(react@19.2.7):
     dependencies:
       react: 19.2.7
 
-  vite@8.0.14(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0):
+  vite@8.0.14(@types/node@26.6.12)(jiti@2.7.0)(sass@1.83.4)(yaml@2.9.0):
     dependencies:
       lightningcss: 1.32.0
       picomatch: 4.0.4
@@ -1937,6 +1952,7 @@ snapshots:
       rolldown: 1.0.2
       tinyglobby: 0.2.16
     optionalDependencies:
+      '@types/node': 26.6.12
       fsevents: 2.3.3
       jiti: 2.7.0
       sass: 1.83.4

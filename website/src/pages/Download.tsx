@@ -4,6 +4,7 @@ import {Spinner} from "@heroui/react";
 import Command from "../components/Command.tsx";
 import {RELEASES, REPOSITORY} from "../lib/links.ts";
 import {usePage} from "../lib/page.ts";
+import {DOWNLOAD} from "../lib/pages.ts";
 import {type Release, type System, useRelease, visitorSystem} from "../lib/release.ts";
 import {megabytes, PACKAGES, processorName, SYSTEM_NAMES} from "../lib/systems.ts";
 
@@ -14,7 +15,7 @@ const LINK = "text-ink underline decoration-line-strong underline-offset-4 hover
 
 export default function Download()
 {
-    usePage("Download Quay");
+    usePage(DOWNLOAD);
     const state = useRelease();
     const release = state.status === "ready" ? state.release : null;
     return (
