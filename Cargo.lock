@@ -6959,7 +6959,6 @@ name = "quay_storage"
 version = "0.1.0"
 dependencies = [
  "directories",
- "jiff 1.1.1",
  "keyring",
  "quay_core",
  "serde",

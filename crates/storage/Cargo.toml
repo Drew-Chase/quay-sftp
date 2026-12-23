@@ -18,4 +18,3 @@ tracing.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
-jiff.workspace = true
